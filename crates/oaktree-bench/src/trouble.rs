@@ -3,7 +3,7 @@ use crate::machine::{Watch, memory_mb};
 use crate::report::Findings;
 use crate::world::{Programs, World, dice};
 use oaktree_client::{Call, Client, Identity};
-use oaktree_testing::processes::{Processes, Shape};
+use oaktree_testing::processes::{Processes, Shape, Signal};
 use oaktree_testing::scrape::measures;
 use oaktree_testing::workload::{Gaps, Writer, Written};
 use oaktree_testing::{Any, Person};
@@ -16,22 +16,22 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use tokio::task::JoinHandle;
 
-const NODES: usize = 3;
+pub const NODES: usize = 3;
 
-struct Writing {
+pub struct Writing {
     stop: Arc<AtomicBool>,
     working: Vec<JoinHandle<Any<(Writer, Written, Gaps)>>>,
 }
 
-struct Kept {
-    accepted: usize,
-    lost: usize,
-    longest: Duration,
-    complaints: Vec<String>,
+pub struct Kept {
+    pub accepted: usize,
+    pub lost: usize,
+    pub longest: Duration,
+    pub complaints: Vec<String>,
 }
 
 impl Writing {
-    async fn start(world: &World, writers: usize, pause: Duration) -> Any<Self> {
+    pub async fn start(world: &World, writers: usize, pause: Duration) -> Any<Self> {
         let stop = Arc::new(AtomicBool::new(false));
         let mut working = Vec::new();
         for number in 0..writers {
@@ -56,7 +56,7 @@ impl Writing {
         Ok(Self { stop, working })
     }
 
-    async fn finish(self, world: &World) -> Any<Kept> {
+    pub async fn finish(self, world: &World) -> Any<Kept> {
         self.stop.store(true, Ordering::Relaxed);
         let mut kept = Kept {
             accepted: 0,
@@ -94,6 +94,7 @@ pub async fn lost_leader(programs: &Programs, seconds: usize) -> Any<Findings> {
         nodes: NODES,
         shards: 16,
         settings: "",
+        ..Shape::default()
     };
     let world = World::open(programs, &shape, 4).await?;
     let writing = Writing::start(&world, 24, Duration::from_millis(20)).await?;
@@ -150,6 +151,7 @@ pub async fn hostile(programs: &Programs, seconds: usize) -> Any<Findings> {
         nodes: NODES,
         shards: 16,
         settings: "trusted_proxies = [\"127.0.0.1\"]\n",
+        ..Shape::default()
     };
     let world = World::open(programs, &shape, 10).await?;
     let (repos, good, bad) = (50, 100.0, 3000.0);
@@ -239,6 +241,7 @@ pub async fn soak(programs: &Programs, minutes: usize) -> Any<Findings> {
         nodes: NODES,
         shards: 16,
         settings: "",
+        ..Shape::default()
     };
     let world = World::open(programs, &shape, 6).await?;
     let writing = Writing::start(&world, 24, Duration::from_millis(100)).await?;
@@ -264,13 +267,13 @@ pub async fn soak(programs: &Programs, minutes: usize) -> Any<Findings> {
         match kind {
             0 => restart(&world.servers, number, Duration::from_secs(5)).await?,
             1 => {
-                world.servers.nodes[number].signal("-STOP")?;
+                world.servers.nodes[number].signal(Signal::STOP)?;
                 tokio::time::sleep(Duration::from_secs(6)).await;
-                world.servers.nodes[number].signal("-CONT")?;
+                world.servers.nodes[number].signal(Signal::CONT)?;
             }
             2 => damage(&world.servers.nodes[dice() % NODES].dir)?,
             _ => {
-                world.servers.nodes[number].signal("-TERM")?;
+                world.servers.nodes[number].signal(Signal::TERM)?;
                 tokio::time::sleep(Duration::from_secs(8)).await;
                 restart(&world.servers, number, Duration::ZERO).await?;
             }

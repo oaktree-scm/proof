@@ -1,7 +1,9 @@
 mod cloning;
+mod distance;
 mod landing;
 mod load;
 mod machine;
+mod power;
 mod reading;
 mod report;
 mod trouble;
@@ -23,6 +25,8 @@ enum Scenario {
     Clone,
     Checkout,
     Shards,
+    FarApart,
+    PowerLoss,
     Hostile,
     Soak,
 }
@@ -38,6 +42,8 @@ struct Cli {
     minutes: u32,
     #[arg(long, default_value = ".", help = "Where to write results.json and RESULTS.md")]
     out: PathBuf,
+    #[arg(long, default_value = "target/guest/vmlinux", help = "Kernel for the machine that loses power")]
+    kernel: PathBuf,
 }
 
 async fn measure(scenario: Scenario, programs: &Programs, cli: &Cli) -> Any<Findings> {
@@ -49,6 +55,8 @@ async fn measure(scenario: Scenario, programs: &Programs, cli: &Cli) -> Any<Find
         Scenario::Clone => cloning::clone(programs).await,
         Scenario::Checkout => cloning::checkout(programs).await,
         Scenario::Shards => landing::shards(programs, seconds).await,
+        Scenario::FarApart => distance::far_apart(programs, seconds).await,
+        Scenario::PowerLoss => power::power_loss(programs, &cli.kernel),
         Scenario::Hostile => trouble::hostile(programs, seconds).await,
         Scenario::Soak => trouble::soak(programs, minutes).await,
     }
@@ -65,10 +73,18 @@ async fn run(cli: &Cli) -> Any<Overall> {
     let mut overall = Overall::Met;
     for scenario in chosen {
         let value = scenario.to_possible_value().ok_or("a scenario without a name")?;
+        if scenario == Scenario::FarApart && !distance::has_own_network() {
+            overall = overall.max(match distance::run_in_own_network(cli.seconds, &cli.out)?.code() {
+                Some(0) => Overall::Met,
+                Some(1) => Overall::Missed,
+                _ => return Err("the servers far apart could not be measured".into()),
+            });
+            continue;
+        }
         println!("{}", value.get_name());
         let findings = measure(scenario, &programs, cli).await?;
         let how = match scenario {
-            Scenario::Clone | Scenario::Checkout => String::new(),
+            Scenario::Clone | Scenario::Checkout | Scenario::PowerLoss => String::new(),
             Scenario::Soak => format!(" for {} minutes", cli.minutes),
             _ => format!(" with {} seconds of load", cli.seconds),
         };
@@ -83,6 +99,9 @@ async fn run(cli: &Cli) -> Any<Overall> {
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    if std::process::id() == 1 {
+        power::inside().await;
+    }
     match run(&Cli::parse()).await {
         Ok(Overall::Met) => ExitCode::SUCCESS,
         Ok(Overall::Missed) => ExitCode::FAILURE,

@@ -1,4 +1,5 @@
 use crate::load::Lane;
+use futures_util::future::try_join_all;
 use oaktree_crypto::{HashDomain, fill_random, hash_domain};
 use oaktree_testing::processes::{Processes, Shape};
 use oaktree_testing::{Any, Bench, Made, Person};
@@ -8,6 +9,7 @@ use std::path::PathBuf;
 
 const FILES_IN_A_CHANGE: usize = 3;
 const LINES_IN_A_FILE: usize = 40;
+const READY_AT_ONCE: usize = 25;
 
 pub struct Programs {
     pub server: PathBuf,
@@ -105,24 +107,26 @@ impl World {
         })
     }
 
+    async fn landing(&self, number: usize, each: usize) -> Any<Landing> {
+        let person = &self.people[number % self.people.len()];
+        let node = &self.servers.nodes[number % self.servers.nodes.len()];
+        let who = node.person(&person.name, &person.key)?;
+        let repo = format!("repo{number}");
+        who.ask("repo.create", json!({ "org": who.name, "name": repo })).await?;
+        let mut lane = tokio::task::spawn_blocking(move || {
+            let waiting = prepare(&who, number, each + 1)?;
+            Any::Ok(Landing { who, repo, waiting })
+        })
+        .await??;
+        lane.step().await?;
+        Ok(lane)
+    }
+
     pub async fn landings(&self, repos: usize, each: usize) -> Any<Vec<Landing>> {
-        let mut preparing = Vec::new();
-        for number in 0..repos {
-            let person = &self.people[number % self.people.len()];
-            let node = &self.servers.nodes[number % self.servers.nodes.len()];
-            let who = node.person(&person.name, &person.key)?;
-            let repo = format!("repo{number}");
-            who.ask("repo.create", json!({ "org": who.name, "name": repo })).await?;
-            preparing.push(tokio::task::spawn_blocking(move || {
-                let waiting = prepare(&who, number, each + 1)?;
-                Any::Ok(Landing { who, repo, waiting })
-            }));
-        }
         let mut lanes = Vec::new();
-        for work in preparing {
-            let mut lane = work.await??;
-            lane.step().await?;
-            lanes.push(lane);
+        for group in (0..repos).collect::<Vec<_>>().chunks(READY_AT_ONCE) {
+            let making = group.iter().map(|number| self.landing(*number, each));
+            lanes.extend(try_join_all(making).await?);
         }
         Ok(lanes)
     }

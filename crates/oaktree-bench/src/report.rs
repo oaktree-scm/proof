@@ -206,6 +206,7 @@ fn page(results: &Results) -> String {
 }
 
 pub fn save(dir: &Path, fresh: Section) -> Any<()> {
+    fs::create_dir_all(dir)?;
     let path = dir.join("results.json");
     let before = fs::read(&path).ok().and_then(|text| serde_json::from_slice::<Results>(&text).ok());
     let mut sections = before.map(|results| results.sections).unwrap_or_default();

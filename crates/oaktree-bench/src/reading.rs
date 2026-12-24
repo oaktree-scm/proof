@@ -64,6 +64,7 @@ pub async fn cached_read(programs: &Programs, seconds: usize) -> Any<Findings> {
         nodes: 3,
         shards: 16,
         settings: "",
+        ..Shape::default()
     };
     let world = World::open(programs, &shape, 1).await?;
     let (server, ana) = (&world.servers.nodes[0], &world.people[0]);

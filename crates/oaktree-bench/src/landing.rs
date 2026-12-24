@@ -15,6 +15,7 @@ pub async fn landing(programs: &Programs, seconds: usize) -> Any<Findings> {
         nodes: 3,
         shards: 16,
         settings: "",
+        ..Shape::default()
     };
     let world = World::open(programs, &shape, PEOPLE).await?;
     let steps = seconds * PER_SECOND as usize / REPOS;
@@ -42,17 +43,21 @@ pub async fn landing(programs: &Programs, seconds: usize) -> Any<Findings> {
     Ok(found)
 }
 
-const LANES: usize = 192;
-const MOST_A_SECOND: usize = 40;
+const LANES_PER_SHARD: usize = 48;
+const MOST_A_SECOND: usize = 20;
+const SERVERS_PER_SHARD: usize = 3;
+const PERCENT_OF_A_CORE: u32 = 50;
 
 async fn throughput(programs: &Programs, shards: usize, seconds: usize) -> Any<(f64, Usage)> {
     let shape = Shape {
-        nodes: 3,
+        nodes: shards * SERVERS_PER_SHARD,
         shards,
-        settings: "",
+        percent_of_a_core: Some(PERCENT_OF_A_CORE),
+        ..Shape::default()
     };
     let world = World::open(programs, &shape, PEOPLE).await?;
-    let lanes = world.landings(LANES, seconds * MOST_A_SECOND).await?;
+    world.servers.settle().await?;
+    let lanes = world.landings(shards * LANES_PER_SHARD, seconds * MOST_A_SECOND).await?;
     let watch = Watch::start();
     let done = flat_out(lanes, Duration::from_secs(u64::try_from(seconds)?)).await?;
     if done.failed > 0 {
@@ -63,6 +68,10 @@ async fn throughput(programs: &Programs, shards: usize, seconds: usize) -> Any<(
 
 pub async fn shards(programs: &Programs, seconds: usize) -> Any<Findings> {
     let mut found = Findings::default();
+    found.note(format!(
+        "{SERVERS_PER_SHARD} servers for each shard; every server may use {PERCENT_OF_A_CORE}% of one \
+         processor core, so that adding servers adds what they can do together"
+    ));
     let mut results = Vec::new();
     for shards in [1, 3, 6] {
         let (rate, usage) = throughput(programs, shards, seconds).await?;

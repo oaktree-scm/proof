@@ -53,7 +53,7 @@ oak register ana https://localhost:8443 \
 Then put a project on it:
 
 ```sh
-mkdir -p /tmp/sapling && cd /tmp/sapling
+mkdir -p ~/sapling && cd ~/sapling
 echo "# Sapling" > README.md
 oak init
 oak connect ana/sapling --create
@@ -111,6 +111,8 @@ cargo nextest run --workspace
 ```
 
 The tests use [cargo-nextest](https://nexte.st). Those for pipelines and virtual checkouts need `/dev/kvm`, Firecracker, bubblewrap and FUSE, and a guest kernel at `target/guest/vmlinux`; `oak-server guide runners` names the one to use. One test, `a_lost_leader_is_replaced_quickly`, measures time and can miss its limit on a busy disk.
+
+[docs/proof.md](docs/proof.md) says how to run the tests that need a real S3 server or certificate authority, and those that cut the power.
 
 The source has no `unsafe` code and no comments; the build refuses both.
 

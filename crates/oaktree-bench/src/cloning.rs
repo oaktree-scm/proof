@@ -90,6 +90,7 @@ async fn open(programs: &Programs) -> Any<World> {
         nodes: 1,
         shards: 1,
         settings: "",
+        ..Shape::default()
     };
     World::open(programs, &shape, 1).await
 }

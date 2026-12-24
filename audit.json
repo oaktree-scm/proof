@@ -67,6 +67,7 @@
       "needs": "Many machines share the work, and losing one loses nothing",
       "state": "met",
       "tests": [
+        "oaktree-cluster::a_node_can_come_back_at_another_address",
         "oaktree-server::a_single_server_grows_into_a_cluster_and_survives_losing_a_node",
         "oaktree-server::killing_and_freezing_nodes_loses_nothing_that_was_accepted",
         "oaktree-cluster::five_nodes_survive_trouble"
@@ -267,6 +268,7 @@
       "needs": "One job goes to one runner, and comes back if that runner is lost",
       "state": "met",
       "tests": [
+        "oaktree-runner::the_runner_program_works_as_a_service_through_a_cache_and_after_a_crash",
         "oaktree-platform::a_lost_runner_gives_its_job_back",
         "oaktree-platform::only_the_lease_holder_can_finish_a_job_and_only_with_its_own_key"
       ]
@@ -294,6 +296,7 @@
       "needs": "One address cannot use up the server, and a mistake is not punished forever",
       "state": "met",
       "tests": [
+        "oaktree-server::only_a_trusted_proxy_says_who_is_asking",
         "oaktree-server::one_address_cannot_take_every_connection",
         "oaktree-auth::repeated_bad_tokens_lock_an_address_out_only_for_a_while"
       ]
@@ -319,6 +322,7 @@
       "needs": "Certificates come from files, which are read again while running, or are made by the server itself",
       "state": "met",
       "tests": [
+        "oaktree-server::a_running_server_takes_up_a_new_certificate",
         "oaktree-server::a_server_gets_its_own_certificate_and_keeps_it",
         "oaktree-server::a_new_certificate_is_picked_up_and_a_broken_one_is_not"
       ]
@@ -337,6 +341,7 @@
       "needs": "People and workloads sign in with standard providers",
       "state": "met",
       "tests": [
+        "oaktree-cli::a_person_signs_in_through_their_company",
         "oaktree-platform::people_sign_in_through_their_company",
         "oaktree-platform::outside_workloads_get_only_what_their_rule_allows"
       ]

@@ -22,8 +22,19 @@ status_ms = { most = 500, meaning = "Status in that checkout after editing one f
 commit_ms = { most = 1000, meaning = "Commit of that file" }
 
 [shards]
-three_share = { least = 0.8, meaning = "Throughput of 3 shards compared with 3 times one shard" }
-six_share = { least = 0.8, meaning = "Throughput of 6 shards compared with 2 times 3 shards" }
+three_share = { least = 0.8, meaning = "Throughput of 3 shards on 9 servers compared with 3 times one shard on 3 servers" }
+six_share = { least = 0.8, meaning = "Throughput of 6 shards on 18 servers compared with 2 times 3 shards on 9 servers" }
+
+[far-apart]
+p99_ms = { most = 1000, meaning = "Upload and land one change while the servers are 30 ms apart" }
+failed = { most = 0, meaning = "Landings that failed while every server could reach the others" }
+longest_wait_s = { most = 10, meaning = "Longest time any writer waited while one server at a time was cut off" }
+lost = { most = 0, meaning = "Accepted writes that could not be read back from every server" }
+
+[power-loss]
+lost = { most = 0, meaning = "Accepted writes that were gone after the power came back" }
+damaged = { most = 0, meaning = "Stored objects that were damaged after the last power loss" }
+came_back_s = { most = 30, meaning = "Longest time from starting the machine until the server answered" }
 
 [hostile]
 p99_ms = { most = 200, meaning = "Upload and land while others send 3,000 bad requests a second" }
