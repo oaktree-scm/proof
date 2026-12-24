@@ -16,7 +16,9 @@ Each run picks a new seed and prints it. `OAK_TEST_SEED` repeats the choices of 
 
 ## Against a simple model
 
-[`model.rs`](../crates/oaktree-server/tests/model.rs) lets five people do 1,500 random things over HTTP: change files, land late, revert, branch, write issues, change who may do what, and rename, hide, archive, delete and bring back repositories. In between, the server restarts, cleans up with no waiting time, or is replaced by its own restored backup. A plain model in memory says what each answer must be, including who must be refused. Every 150 steps, every file, history, branch and issue must match it.
+[`model.rs`](../crates/oaktree-server/tests/model.rs) lets five people do 1,500 random things over HTTP: change files, land late, revert, branch, write issues, change who may do what, and rename, hide, archive, delete and bring back repositories. In between, the server restarts, cleans up with no waiting time, or is replaced by its own restored backup. A plain model in memory says what each answer must be, including who must be refused. Ten times during a run, every file, history, branch and issue must match it. The same work also goes through three nodes of a cluster while nodes leave and come back, and ends by restoring a backup of that cluster.
+
+[`folders.rs`](../crates/oaktree-cli/tests/walkthrough/folders.rs) does this for the `oak` command. Three people, one of them with files loaded on demand, change, rename and remove files with awkward names, links, programs, empty files and large binary files. They commit, sync, land and resolve conflicts. After each command, every byte in their folder must be what the model says, and in the end all folders must be the same.
 
 ## Against a real S3 server
 

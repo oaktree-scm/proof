@@ -634,7 +634,10 @@
       "needs": "Long random work by many people gives exactly what a simple model says, through restarts, clean-up and restored backups",
       "state": "met",
       "tests": [
-        "oaktree-server::random_work_by_many_people_always_matches_a_simple_model"
+        "oaktree-server::random_work_by_many_people_always_matches_a_simple_model",
+        "oaktree-server::random_work_through_any_node_always_matches_a_simple_model",
+        "oaktree-cli::folders_full_of_odd_files_always_end_up_the_same",
+        "oaktree-merge::a_merge_keeps_both_changes_whole_or_asks_for_every_mix_of_file_states"
       ]
     },
     {
