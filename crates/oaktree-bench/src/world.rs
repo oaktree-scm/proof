@@ -1,4 +1,5 @@
 use crate::load::Lane;
+use oaktree_crypto::{HashDomain, fill_random, hash_domain};
 use oaktree_testing::processes::{Processes, Shape};
 use oaktree_testing::{Any, Bench, Made, Person};
 use serde_json::json;
@@ -29,6 +30,20 @@ impl Programs {
         }
         Ok(found)
     }
+
+    pub fn fingerprint(&self) -> Any<String> {
+        let each = [("oak-server", &self.server), ("oak", &self.oak)].map(|(name, path)| {
+            let id = hash_domain(HashDomain::Artifact, &std::fs::read(path)?).to_hex();
+            Ok(format!("{name} {}", &id[..16]))
+        });
+        Ok(each.into_iter().collect::<Any<Vec<String>>>()?.join(", "))
+    }
+}
+
+pub fn dice() -> usize {
+    let mut bytes = [0u8; 8];
+    drop(fill_random(&mut bytes));
+    usize::from_le_bytes(bytes)
 }
 
 pub struct World {

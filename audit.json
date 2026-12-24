@@ -463,7 +463,8 @@
       "state": "met",
       "tests": [
         "oaktree-workspace::two_people_share_work_through_a_server",
-        "oaktree-workspace::a_clone_cut_off_halfway_can_be_finished"
+        "oaktree-workspace::a_clone_cut_off_halfway_can_be_finished",
+        "oaktree-workspace::a_broken_fetch_goes_on_where_it_stopped"
       ]
     },
     {
@@ -515,6 +516,7 @@
       "state": "met",
       "tests": [
         "oaktree-platform::dry_runs_and_repeats_change_nothing_extra",
+        "oaktree-cli::a_trial_run_leaves_the_workspace_as_it_was",
         "oaktree-cli::wrong_usage_is_explained_and_never_ignored"
       ]
     },
@@ -566,7 +568,7 @@
     },
     {
       "area": "Proof",
-      "needs": "The benchmark drives the released programs only, and cannot show a missed or undecided limit as met",
+      "needs": "The benchmark cannot show a missed or undecided limit as met",
       "state": "met",
       "tests": [
         "oaktree-bench::a_missed_limit_is_never_shown_as_met",

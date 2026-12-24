@@ -1,7 +1,7 @@
 use crate::load::{Lane, at_rate};
 use crate::machine::Watch;
 use crate::report::Findings;
-use crate::world::{Programs, World, text};
+use crate::world::{Programs, World, dice, text};
 use oaktree_client::SOCKET;
 use oaktree_crypto::{ObjectId, TrustedRoots};
 use oaktree_protocol::{FetchRequest, WantedObject};
@@ -15,6 +15,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const FILES: usize = 10_000;
+const OBJECTS_IN_A_FILE: usize = 2;
 const LANES: usize = 64;
 const PER_SECOND: f64 = 2000.0;
 
@@ -30,7 +31,6 @@ impl Drop for Running {
 struct Reader {
     who: Person,
     ids: Arc<Vec<ObjectId>>,
-    at: usize,
 }
 
 async fn read(who: &Person, ids: &[ObjectId]) -> Any<usize> {
@@ -51,9 +51,8 @@ async fn read(who: &Person, ids: &[ObjectId]) -> Any<usize> {
 
 impl Lane for Reader {
     async fn step(&mut self) -> Any<()> {
-        self.at = (self.at + 7919) % self.ids.len();
-        let wanted = &self.ids[self.at..=self.at];
-        if read(&self.who, wanted).await? < 2 {
+        let at = dice() % self.ids.len();
+        if read(&self.who, &self.ids[at..=at]).await? != OBJECTS_IN_A_FILE {
             return Err("an object came without its contents".into());
         }
         Ok(())
@@ -109,13 +108,12 @@ pub async fn cached_read(programs: &Programs, seconds: usize) -> Any<Findings> {
         read(&first, part).await?;
     }
     let mut lanes = Vec::new();
-    for number in 0..LANES {
+    for _ in 0..LANES {
         let who = near()?;
         read(&who, &ids[..1]).await?;
         lanes.push(Reader {
             who,
             ids: Arc::clone(&ids),
-            at: number * FILES / LANES,
         });
     }
     let before = measures(metrics).await?;
@@ -132,7 +130,8 @@ pub async fn cached_read(programs: &Programs, seconds: usize) -> Any<Findings> {
     let mut found = Findings::default();
     found.set("p99_ms", done.at_ms(0.99));
     found.set("failed", done.failed as f64);
-    found.set("from_cache", served / (served + fetched).max(1.0));
+    let asked = (done.done() * OBJECTS_IN_A_FILE).max(1) as f64;
+    found.set("from_cache", (served.min(asked - fetched) / asked).max(0.0));
     found.note(format!(
         "{} reads at {:.0}/s of {FILES} files, in random order, through a socket; \
          the main server checked permission each time",
@@ -140,6 +139,10 @@ pub async fn cached_read(programs: &Programs, seconds: usize) -> Any<Findings> {
         done.per_second()
     ));
     found.note(format!("half took under {:.2} ms", done.at_ms(0.5)));
+    found.note(format!(
+        "the readers received {asked:.0} objects; the cache counted {served:.0} served and \
+         {fetched:.0} fetched from the main server"
+    ));
     found.errors(&done);
     found.used(&usage);
     Ok(found)

@@ -1,9 +1,8 @@
 use crate::load::{Lane, at_rate};
 use crate::machine::{Watch, memory_mb};
 use crate::report::Findings;
-use crate::world::{Programs, World};
+use crate::world::{Programs, World, dice};
 use oaktree_client::{Call, Client, Identity};
-use oaktree_crypto::fill_random;
 use oaktree_testing::processes::{Processes, Shape};
 use oaktree_testing::scrape::measures;
 use oaktree_testing::workload::{Gaps, Writer, Written};
@@ -29,12 +28,6 @@ struct Kept {
     lost: usize,
     longest: Duration,
     complaints: Vec<String>,
-}
-
-fn dice() -> usize {
-    let mut bytes = [0u8; 8];
-    drop(fill_random(&mut bytes));
-    usize::from_le_bytes(bytes)
 }
 
 impl Writing {
@@ -264,7 +257,8 @@ pub async fn soak(programs: &Programs, minutes: usize) -> Any<Findings> {
         if early.is_none() && started.elapsed() > whole / 6 {
             early = Some(memory_mb(process));
         }
-        let kind = dice() % faults.len();
+        let untried = faults.iter().position(|times| *times == 0);
+        let kind = untried.unwrap_or_else(|| dice() % faults.len());
         let number = dice() % STEADY;
         faults[kind] += 1;
         match kind {
@@ -292,6 +286,9 @@ pub async fn soak(programs: &Programs, minutes: usize) -> Any<Findings> {
         damaged += seen["oak_objects_damaged"];
         healed += seen["oak_objects_healed_total"];
         checked += seen["oak_objects_checked_total"];
+    }
+    if faults.contains(&0) {
+        return Err("the soak was too short to cause every kind of trouble".into());
     }
     let mut found = Findings::default();
     found.set("lost", kept.lost as f64);

@@ -18,7 +18,7 @@ Oak keeps source code and everything around it: reviews, issues, pipelines, merg
 
 ## What it does
 
-- **Small steps, no surprises.** There is no staging area. `oak undo` takes back the last command, and every command says what to do next.
+- **Small steps, no surprises.** There is no staging area. `oak undo` takes back the last command, and when something can't go on, the message says what to do about it.
 - **Fetches only what you need.** Check out one folder, or use a virtual checkout that loads each file when it is first read.
 - **Keeps what it accepts.** Every record has three copies in a cluster. If a server is lost, another takes over. Damaged objects are found in the background and replaced from a good copy.
 - **Lands safely.** Reviews, required checks and per-path approvals go through one gate. The merge queue tests changes together, and Oak can find and undo the change that broke a branch.
@@ -97,7 +97,9 @@ Oak is **version 0.1 and has not been used in production**. Before you trust it 
 - it has had no outside security audit or cryptography review;
 - it has been tested on one machine, including clusters whose servers are killed and frozen under load, but not across real data centers;
 - speed targets are written down in [`limits.toml`](crates/oaktree-bench/limits.toml), and results will be published once the benchmark has been run in full;
-- storage formats may still change.
+- storage formats may still change;
+- `oak` holds each file in memory while it stores or writes it, so very large files need that much free memory;
+- there are no hooks on your own machine: checks run in pipelines, before landing.
 
 [`parity.json`](parity.json) and [`audit.json`](audit.json) list what Oak promises, and name the test that shows each one.
 

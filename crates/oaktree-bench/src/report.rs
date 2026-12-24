@@ -46,6 +46,7 @@ enum Verdict {
 #[derive(Serialize, Deserialize)]
 pub struct Section {
     scenario: String,
+    measured: String,
     lines: Vec<Line>,
     notes: Vec<String>,
 }
@@ -103,7 +104,7 @@ fn shown(value: f64) -> String {
     }
 }
 
-pub fn judge(scenario: &str, findings: Findings) -> Any<Section> {
+pub fn judge(scenario: &str, findings: Findings, measured: String) -> Any<Section> {
     let mut limits = limits()?.remove(scenario).ok_or("no limits for this scenario")?;
     let mut lines = Vec::new();
     let mut full = findings.full;
@@ -132,6 +133,7 @@ pub fn judge(scenario: &str, findings: Findings) -> Any<Section> {
     }
     Ok(Section {
         scenario: scenario.to_string(),
+        measured,
         lines,
         notes: findings.notes,
     })
@@ -181,8 +183,8 @@ fn page(results: &Results) -> String {
     for section in &results.sections {
         let _ = write!(
             out,
-            "\n## {}\n\n| Measure | Result | Limit | Met |\n|---|---|---|---|\n",
-            section.scenario
+            "\n## {}\n\nMeasured {}.\n\n| Measure | Result | Limit | Met |\n|---|---|---|---|\n",
+            section.scenario, section.measured
         );
         for line in &section.lines {
             let met = match &line.verdict {
@@ -229,7 +231,7 @@ mod tests {
                 findings.full.insert(name, reason.to_string());
             }
         }
-        judge("shards", findings)
+        judge("shards", findings, "today".to_string())
     }
 
     #[test]
@@ -249,11 +251,11 @@ mod tests {
 
     #[test]
     fn every_limit_must_be_measured_and_every_measure_needs_a_limit() -> Any<()> {
-        assert!(judge("shards", Findings::default()).is_err());
+        assert!(judge("shards", Findings::default(), String::new()).is_err());
         let mut findings = Findings::default();
         findings.set("invented", 1.0);
-        assert!(judge("shards", findings).is_err());
-        assert!(judge("invented", Findings::default()).is_err());
+        assert!(judge("shards", findings, String::new()).is_err());
+        assert!(judge("invented", Findings::default(), String::new()).is_err());
         for (scenario, limits) in limits()? {
             for (name, limit) in limits {
                 assert!(limit.most.is_some() != limit.least.is_some(), "{scenario}.{name}");

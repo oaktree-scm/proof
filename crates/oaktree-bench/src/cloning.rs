@@ -129,7 +129,8 @@ pub async fn clone(programs: &Programs) -> Any<Findings> {
     found.set("sparse_share", part / short);
     found.note(format!(
         "{FILES} files: {:.0} ms with one change of history, {:.0} ms with {} changes, \
-         {:.0} ms for one folder of {}; middle of {TIMES} runs each",
+         {:.0} ms for one folder of {}; middle of {TIMES} runs each, \
+         after a first run that is not counted",
         short * 1000.0,
         long * 1000.0,
         MORE_CHANGES + 1,
@@ -168,6 +169,10 @@ pub async fn checkout(programs: &Programs) -> Any<Findings> {
     found.set("virtual_clone_s", cloned);
     found.set("status_ms", status * 1000.0);
     found.set("commit_ms", commit * 1000.0);
-    found.note(format!("the first read of a file took {:.1} ms", first_read * 1000.0));
+    found.note(format!(
+        "{LARGE} files; status is the middle of {TIMES} runs, the clone and the commit are one run each; \
+         the first read of a file took {:.1} ms",
+        first_read * 1000.0
+    ));
     Ok(found)
 }
