@@ -130,6 +130,8 @@ pub fn build(root: &Path, work: &Path, programs: &[Program]) -> Done<Vec<PathBuf
         let done = cargo
             .current_dir(&root)
             .env_remove("RUSTFLAGS")
+            .env("RUSTC_WRAPPER", "")
+            .env("RUSTC_WORKSPACE_WRAPPER", "")
             .env("CARGO_ENCODED_RUSTFLAGS", &rust)
             .env("CFLAGS", &c)
             .env("CXXFLAGS", &c)
