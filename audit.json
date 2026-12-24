@@ -68,6 +68,10 @@
       "state": "met",
       "tests": [
         "oaktree-cluster::a_node_can_come_back_at_another_address",
+        "oaktree-cluster::a_moved_node_and_one_other_are_enough_to_go_on",
+        "oaktree-cluster::a_node_comes_back_after_a_wrong_address_was_written_down",
+        "oaktree-cluster::a_node_in_the_place_of_another_never_counts_as_both",
+        "oaktree-cluster::a_node_the_leader_cannot_reach_still_gets_its_work_done",
         "oaktree-server::a_single_server_grows_into_a_cluster_and_survives_losing_a_node",
         "oaktree-server::killing_and_freezing_nodes_loses_nothing_that_was_accepted",
         "oaktree-cluster::five_nodes_survive_trouble"
@@ -111,7 +115,8 @@
       "needs": "Line endings and final newlines survive a merge",
       "state": "met",
       "tests": [
-        "oaktree-merge::separate_edits_combine_and_keep_line_endings"
+        "oaktree-merge::separate_edits_combine_and_keep_line_endings",
+        "oaktree-merge::the_order_of_the_sides_does_not_change_a_merge"
       ]
     },
     {
