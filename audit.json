@@ -563,6 +563,48 @@
         "oaktree-platform::every_operation_in_the_source_is_registered_once",
         "oaktree-cli::commands_are_found_by_what_they_do"
       ]
+    },
+    {
+      "area": "Proof",
+      "needs": "The benchmark drives the released programs only, and cannot show a missed or undecided limit as met",
+      "state": "met",
+      "tests": [
+        "oaktree-bench::a_missed_limit_is_never_shown_as_met",
+        "oaktree-bench::every_limit_must_be_measured_and_every_measure_needs_a_limit"
+      ]
+    },
+    {
+      "area": "Proof",
+      "needs": "No shipped function exists only so that a test can call it",
+      "state": "met",
+      "tests": [
+        "oaktree-testing::nothing_public_is_used_by_tests_alone"
+      ]
+    },
+    {
+      "area": "Proof",
+      "needs": "Each half of a signature is checked, and a forged one is refused",
+      "state": "met",
+      "tests": [
+        "oaktree-crypto::both_halves_have_to_be_right"
+      ]
+    },
+    {
+      "area": "Proof",
+      "needs": "Every number an alert watches comes from a running server",
+      "state": "met",
+      "tests": [
+        "oaktree-server::every_alert_watches_something_a_server_reports"
+      ]
+    },
+    {
+      "area": "Proof",
+      "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
+      "state": "met",
+      "tests": [
+        "oaktree-release::a_release_can_be_built_again_and_nothing_in_it_can_be_changed",
+        "oaktree-release::the_list_of_parts_names_what_is_shipped_and_only_that"
+      ]
     }
   ]
 }

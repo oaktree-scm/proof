@@ -9,7 +9,7 @@ mod world;
 
 use clap::{Parser, ValueEnum};
 use oaktree_testing::Any;
-use report::Findings;
+use report::{Findings, Overall};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use world::Programs;
@@ -52,31 +52,32 @@ async fn measure(scenario: Scenario, programs: &Programs, cli: &Cli) -> Any<Find
     }
 }
 
-async fn run(cli: &Cli) -> Any<bool> {
+async fn run(cli: &Cli) -> Any<Overall> {
     let programs = Programs::find()?;
     let usual = Scenario::value_variants().iter().filter(|one| **one != Scenario::Soak);
     let chosen: Vec<Scenario> = match cli.scenarios.is_empty() {
         true => usual.copied().collect(),
         false => cli.scenarios.clone(),
     };
-    let mut is_met = true;
+    let mut overall = Overall::Met;
     for scenario in chosen {
         let value = scenario.to_possible_value().ok_or("a scenario without a name")?;
         println!("{}", value.get_name());
         let findings = measure(scenario, &programs, cli).await?;
         let section = report::judge(value.get_name(), findings)?;
         section.print();
-        is_met &= section.is_met();
+        overall = overall.max(section.overall());
         report::save(&cli.out, section)?;
     }
-    Ok(is_met)
+    Ok(overall)
 }
 
 #[tokio::main]
 async fn main() -> ExitCode {
     match run(&Cli::parse()).await {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::FAILURE,
+        Ok(Overall::Met) => ExitCode::SUCCESS,
+        Ok(Overall::Missed) => ExitCode::FAILURE,
+        Ok(Overall::Undecided) => ExitCode::from(3),
         Err(error) => {
             eprintln!("oak-bench: {error}");
             ExitCode::from(2)

@@ -28,7 +28,14 @@ struct Line {
     verdict: Verdict,
 }
 
-#[derive(Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Overall {
+    Met,
+    Undecided,
+    Missed,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 enum Verdict {
     Met,
@@ -131,8 +138,13 @@ pub fn judge(scenario: &str, findings: Findings) -> Any<Section> {
 }
 
 impl Section {
-    pub fn is_met(&self) -> bool {
-        self.lines.iter().all(|line| line.verdict != Verdict::Missed)
+    pub fn overall(&self) -> Overall {
+        let each = self.lines.iter().map(|line| match line.verdict {
+            Verdict::Met => Overall::Met,
+            Verdict::MachineLimit(_) => Overall::Undecided,
+            Verdict::Missed => Overall::Missed,
+        });
+        each.max().unwrap_or(Overall::Undecided)
     }
 
     pub fn print(&self) {
@@ -157,13 +169,15 @@ fn page(results: &Results) -> String {
          Machine: {}. Every server, client and disk shared this one machine.\n",
         results.machine
     );
-    let missed = results.sections.iter().flat_map(|section| &section.lines);
-    let missed = missed.filter(|line| line.verdict == Verdict::Missed).count();
-    let summary = match missed {
-        0 => "Every limit was met.".to_string(),
-        count => format!("{count} limits were missed; see below."),
-    };
-    let _ = write!(out, "\n{summary}\n");
+    let lines = || results.sections.iter().flat_map(|section| &section.lines);
+    let met = lines().filter(|line| line.verdict == Verdict::Met).count();
+    let missed = lines().filter(|line| line.verdict == Verdict::Missed).count();
+    let undecided = lines().count() - met - missed;
+    let _ = write!(
+        out,
+        "\nLimits met: {met}. Missed: {missed}. Not decided, because this machine was full before \
+         the limit was reached: {undecided}.\n"
+    );
     for section in &results.sections {
         let _ = write!(
             out,
@@ -201,4 +215,50 @@ pub fn save(dir: &Path, fresh: Section) -> Any<()> {
     fs::write(&path, serde_json::to_vec_pretty(&results)?)?;
     fs::write(dir.join("RESULTS.md"), page(&results))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shards(three: f64, six: f64, full: Option<&str>) -> Any<Section> {
+        let mut findings = Findings::default();
+        for (name, value) in [("three_share", three), ("six_share", six)] {
+            findings.set(name, value);
+            if let Some(reason) = full {
+                findings.full.insert(name, reason.to_string());
+            }
+        }
+        judge("shards", findings)
+    }
+
+    #[test]
+    fn a_missed_limit_is_never_shown_as_met() -> Any<()> {
+        assert_eq!(shards(0.9, 0.9, None)?.overall(), Overall::Met);
+        assert_eq!(shards(0.9, 0.7, None)?.overall(), Overall::Missed);
+        let undecided = shards(0.9, 0.7, Some("processor 90% used"))?;
+        assert_eq!(undecided.overall(), Overall::Undecided);
+        let page = page(&Results {
+            machine: "one".to_string(),
+            sections: vec![undecided],
+        });
+        assert!(page.contains("Limits met: 1. Missed: 0."), "{page}");
+        assert!(page.contains("not decided: processor 90% used"), "{page}");
+        Ok(())
+    }
+
+    #[test]
+    fn every_limit_must_be_measured_and_every_measure_needs_a_limit() -> Any<()> {
+        assert!(judge("shards", Findings::default()).is_err());
+        let mut findings = Findings::default();
+        findings.set("invented", 1.0);
+        assert!(judge("shards", findings).is_err());
+        assert!(judge("invented", Findings::default()).is_err());
+        for (scenario, limits) in limits()? {
+            for (name, limit) in limits {
+                assert!(limit.most.is_some() != limit.least.is_some(), "{scenario}.{name}");
+            }
+        }
+        Ok(())
+    }
 }
