@@ -27,7 +27,9 @@
       "state": "met",
       "tests": [
         "oaktree-storage::killing_a_writer_never_loses_an_acknowledged_object",
-        "oaktree-cli::nothing_acknowledged_is_lost_when_the_server_is_killed"
+        "oaktree-cli::nothing_acknowledged_is_lost_when_the_server_is_killed",
+        "oaktree-storage::a_write_torn_inside_its_reserved_room_costs_nothing_else",
+        "oaktree-cluster::an_unfinished_write_into_reserved_room_is_dropped_wherever_it_stopped"
       ]
     },
     {
@@ -52,7 +54,7 @@
     },
     {
       "area": "Storage",
-      "needs": "A whole repository can be saved and restored at any size, and by a server that trusts the first",
+      "needs": "A whole repository moves to a server that trusts the first, and a whole server is restored from its backups",
       "state": "met",
       "tests": [
         "oaktree-platform::a_repository_moves_whole_between_servers",
@@ -116,7 +118,8 @@
       "needs": "Lines added on both sides are combined only when asked for",
       "state": "met",
       "tests": [
-        "oaktree-merge::additions_combine_only_on_request_and_escaping_links_are_refused"
+        "oaktree-merge::additions_combine_only_on_request",
+        "oaktree-merge::links_that_leave_the_project_are_refused"
       ]
     },
     {
@@ -282,6 +285,7 @@
       "state": "met",
       "tests": [
         "oaktree-platform::administrators_can_audit_rotate_and_recover",
+        "oaktree-platform::a_secret_is_sent_only_where_it_may_go_and_never_shown",
         "oaktree-crypto::older_signatures_stay_valid_after_a_rotation"
       ]
     },
@@ -312,7 +316,7 @@
     },
     {
       "area": "Real world",
-      "needs": "Certificates come from files or an authority, and are renewed while running",
+      "needs": "Certificates come from files, which are read again while running, or are made by the server itself",
       "state": "met",
       "tests": [
         "oaktree-server::a_server_gets_its_own_certificate_and_keeps_it",
@@ -552,6 +556,7 @@
       "needs": "Repositories and organizations can be renamed, moved, deleted and brought back",
       "state": "met",
       "tests": [
+        "oaktree-platform::organizations_are_renamed_hand_over_repositories_and_come_back",
         "oaktree-platform::renamed_repositories_forward_and_deleted_ones_can_come_back",
         "oaktree-platform::an_account_and_its_organizations_can_be_deleted"
       ]

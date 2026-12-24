@@ -60,7 +60,7 @@ struct Results {
 #[derive(Default)]
 pub struct Findings {
     measured: BTreeMap<&'static str, f64>,
-    full: BTreeMap<&'static str, String>,
+    under: BTreeMap<&'static str, Usage>,
     notes: Vec<String>,
 }
 
@@ -71,9 +71,7 @@ impl Findings {
 
     pub fn set_unless_full(&mut self, name: &'static str, value: f64, usage: &Usage) {
         self.measured.insert(name, value);
-        if let Some(reason) = usage.is_full() {
-            self.full.insert(name, reason);
-        }
+        self.under.insert(name, usage.clone());
     }
 
     pub fn errors(&mut self, outcome: &Outcome) {
@@ -107,7 +105,7 @@ fn shown(value: f64) -> String {
 pub fn judge(scenario: &str, findings: Findings, measured: String) -> Any<Section> {
     let mut limits = limits()?.remove(scenario).ok_or("no limits for this scenario")?;
     let mut lines = Vec::new();
-    let mut full = findings.full;
+    let mut under = findings.under;
     for (name, value) in findings.measured {
         let limit = limits.remove(name).ok_or_else(|| format!("{scenario}.{name} has no limit"))?;
         let is_low_enough = limit.most.is_none_or(|most| value <= most);
@@ -121,10 +119,12 @@ pub fn judge(scenario: &str, findings: Findings, measured: String) -> Any<Sectio
                 _ => return Err(format!("{scenario}.{name} needs 'most' or 'least'").into()),
             },
             meaning: limit.meaning,
-            verdict: match (is_low_enough && is_high_enough, full.remove(name)) {
-                (true, _) => Verdict::Met,
-                (false, Some(reason)) => Verdict::MachineLimit(reason),
-                (false, None) => Verdict::Missed,
+            verdict: if is_low_enough && is_high_enough {
+                Verdict::Met
+            } else {
+                let more = limit.least.map_or(1.0, |least| least / value);
+                let full = under.remove(name).and_then(|usage| usage.cannot_do(more));
+                full.map_or(Verdict::Missed, Verdict::MachineLimit)
             },
         });
     }
@@ -166,7 +166,9 @@ impl Section {
 
 fn page(results: &Results) -> String {
     let mut out = format!(
-        "# Measured results\n\nWritten by `oak-bench`, which only drives the released programs. \
+        "# Measured results\n\nWritten by `oak-bench`. It starts the released `oak-server`, and runs the \
+         released `oak` for clones and checkouts. Landings and reads are sent by the same client code, \
+         built into `oak-bench`. \
          The limits are in `crates/oaktree-bench/limits.toml`.\n\n\
          Machine: {}. Every server, client and disk shared this one machine.\n",
         results.machine
@@ -177,8 +179,8 @@ fn page(results: &Results) -> String {
     let undecided = lines().count() - met - missed;
     let _ = write!(
         out,
-        "\nLimits met: {met}. Missed: {missed}. Not decided, because this machine was full before \
-         the limit was reached: {undecided}.\n"
+        "\nLimits met: {met}. Missed: {missed}. Not decided, because this machine is too small to \
+         reach the limit: {undecided}.\n"
     );
     for section in &results.sections {
         let _ = write!(
@@ -223,29 +225,30 @@ pub fn save(dir: &Path, fresh: Section) -> Any<()> {
 mod tests {
     use super::*;
 
-    fn shards(three: f64, six: f64, full: Option<&str>) -> Any<Section> {
+    fn shards(three: f64, six: f64, cpu: f64) -> Any<Section> {
         let mut findings = Findings::default();
         for (name, value) in [("three_share", three), ("six_share", six)] {
             findings.set(name, value);
-            if let Some(reason) = full {
-                findings.full.insert(name, reason.to_string());
-            }
+            findings.under.insert(name, Usage {
+                cpu,
+                ..Usage::default()
+            });
         }
         judge("shards", findings, "today".to_string())
     }
 
     #[test]
     fn a_missed_limit_is_never_shown_as_met() -> Any<()> {
-        assert_eq!(shards(0.9, 0.9, None)?.overall(), Overall::Met);
-        assert_eq!(shards(0.9, 0.7, None)?.overall(), Overall::Missed);
-        let undecided = shards(0.9, 0.7, Some("processor 90% used"))?;
+        assert_eq!(shards(0.9, 0.9, 0.9)?.overall(), Overall::Met);
+        assert_eq!(shards(0.9, 0.7, 0.6)?.overall(), Overall::Missed);
+        let undecided = shards(0.9, 0.4, 0.6)?;
         assert_eq!(undecided.overall(), Overall::Undecided);
         let page = page(&Results {
             machine: "one".to_string(),
             sections: vec![undecided],
         });
         assert!(page.contains("Limits met: 1. Missed: 0."), "{page}");
-        assert!(page.contains("not decided: processor 90% used"), "{page}");
+        assert!(page.contains("not decided: the limit needs 120% of this machine's CPU"), "{page}");
         Ok(())
     }
 

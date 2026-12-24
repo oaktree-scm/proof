@@ -1,4 +1,3 @@
-use serde::Serialize;
 use std::fs;
 use std::time::Instant;
 
@@ -17,7 +16,7 @@ pub struct Watch {
     disks: Vec<(String, Disk)>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default)]
 pub struct Usage {
     pub cpu: f64,
     pub disk: String,
@@ -97,9 +96,14 @@ impl Watch {
 }
 
 impl Usage {
-    pub fn is_full(&self) -> Option<String> {
-        if self.cpu > 0.85 {
-            return Some(format!("this machine's CPU was {:.0}% busy", self.cpu * 100.0));
+    pub fn cannot_do(&self, times_as_much: f64) -> Option<String> {
+        let needed = self.cpu * times_as_much;
+        if needed > 1.0 {
+            return Some(format!(
+                "the limit needs {:.0}% of this machine's CPU, going by the {:.0}% that this run used",
+                needed * 100.0,
+                self.cpu * 100.0
+            ));
         }
         let disk = &self.disk;
         (self.disk_busy > 0.9)
