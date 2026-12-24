@@ -4,6 +4,20 @@
 
 Some proof needs more than that. This page says what, and how to run it.
 
+## On a disk that forgets
+
+A disk may keep any part of what it was given until a program asks it to sync, and lose the rest when the power goes. The tests bring [such a disk](../crates/oaktree-testing/src/disk.rs). It remembers which writes and names were synced. When its power is cut it keeps those, and a random part of the rest, down to single sectors. It can also fail to sync or be full.
+
+- [`stores.rs`](../crates/oaktree-testing/tests/stores.rs) runs the object store, the records and the log of a shard on it. Six threads write while the disk fails, fills up or loses power, or the program is killed. After each of 60 rounds, what was confirmed must still be there.
+- [`workspaces.rs`](../crates/oaktree-testing/tests/workspaces.rs) cuts `oak` off in the middle of commits, switches, merges, stashes, undos and more. The next command must find everything as before or as after, and `status` must tell the truth about every file.
+- [`disks.rs`](../crates/oaktree-server/tests/disks.rs) does the same with whole servers, alone and three in a cluster.
+
+Each run picks a new seed and prints it. `OAK_TEST_SEED` repeats the choices of a run, though not its exact timing.
+
+## Against a simple model
+
+[`model.rs`](../crates/oaktree-server/tests/model.rs) lets five people do 1,500 random things over HTTP: change files, land late, revert, branch, write issues, change who may do what, and rename, hide, archive, delete and bring back repositories. In between, the server restarts, cleans up with no waiting time, or is replaced by its own restored backup. A plain model in memory says what each answer must be, including who must be refused. Every 150 steps, every file, history, branch and issue must match it.
+
 ## Against a real S3 server
 
 The ordinary tests use a small stand-in for S3. To use a real server, make a bucket called `contents` that the key `oak-test-key` with the secret `not a real secret` may use, and name the server:
@@ -47,6 +61,6 @@ target/release/oak-bench power-loss far-apart lost-leader
 
 ## What is not shown
 
-- All of this ran on one machine. Distance and power loss are simulated there, and disks that lie about what they stored are not simulated at all.
+- All of this ran on one machine. Distance and power loss are simulated there, and disks that say a sync worked when it did not are not simulated at all.
 - Nobody outside the project has reviewed its security or its cryptography.
 - Oak has not yet carried real work.

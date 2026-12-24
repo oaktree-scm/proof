@@ -64,6 +64,21 @@
     },
     {
       "area": "Storage",
+      "needs": "What was confirmed survives kills, power cuts, full disks and disks that fail to sync",
+      "state": "met",
+      "tests": [
+        "oaktree-testing::stored_contents_survive_kills_power_cuts_and_failing_disks",
+        "oaktree-testing::records_survive_kills_power_cuts_and_failing_disks",
+        "oaktree-testing::the_log_of_a_shard_survives_kills_power_cuts_and_failing_disks",
+        "oaktree-testing::a_workspace_survives_kills_and_power_cuts_during_any_command",
+        "oaktree-server::a_server_keeps_every_promise_when_its_disk_forgets_what_was_not_synced",
+        "oaktree-server::a_cluster_that_loses_power_everywhere_at_once_keeps_every_promise",
+        "oaktree-server::nothing_is_promised_after_a_disk_failed_to_sync",
+        "oaktree-server::a_server_goes_on_once_started_again_after_its_disk_was_full"
+      ]
+    },
+    {
+      "area": "Storage",
       "needs": "Many machines share the work, and losing one loses nothing",
       "state": "met",
       "tests": [
@@ -612,6 +627,14 @@
       "state": "met",
       "tests": [
         "oaktree-server::every_alert_watches_something_a_server_reports"
+      ]
+    },
+    {
+      "area": "Proof",
+      "needs": "Long random work by many people gives exactly what a simple model says, through restarts, clean-up and restored backups",
+      "state": "met",
+      "tests": [
+        "oaktree-server::random_work_by_many_people_always_matches_a_simple_model"
       ]
     },
     {
