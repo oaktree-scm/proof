@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" role="img" aria-label="How Oak fits together: clients talk to any server, directly or through a cache; three servers keep copies of everything; runners take jobs from them; file contents live on their disks or in a bucket">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e9d8a6"/></marker></defs>
+<rect width="1280" height="640" rx="28" fill="#0f2d1f"/>
+<g font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<g fill="none" stroke="#e9d8a6" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)">
+<path d="M300 150H510"/><path d="M175 210V280"/><path d="M300 335H506"/><path d="M970 270H846"/><path d="M675 508V446"/></g>
+<rect x="516" y="50" width="324" height="390" rx="20" fill="#143a28" stroke="#94d2a2" stroke-width="2" stroke-dasharray="8 7"/>
+<text x="678" y="88" text-anchor="middle" font-size="20" fill="#94d2a2">every record kept three times</text>
+<rect x="50" y="90" width="250" height="120" rx="14" fill="#1b4d35" stroke="#94d2a2" stroke-width="2"/><text x="175" y="145" text-anchor="middle" font-size="23" font-weight="600" fill="#f4ecd2">oak</text><text x="175" y="173" text-anchor="middle" font-size="17" fill="#b7dcc1">command line, API, MCP</text>
+<rect x="50" y="280" width="250" height="110" rx="14" fill="#1b4d35" stroke="#94d2a2" stroke-width="2"/><text x="175" y="330" text-anchor="middle" font-size="23" font-weight="600" fill="#f4ecd2">cache</text><text x="175" y="358" text-anchor="middle" font-size="17" fill="#b7dcc1">optional, near its users</text>
+<rect x="546" y="108" width="264" height="94" rx="14" fill="#1b4d35" stroke="#94d2a2" stroke-width="2"/><text x="678" y="150" text-anchor="middle" font-size="23" font-weight="600" fill="#f4ecd2">oak-server</text><text x="678" y="178" text-anchor="middle" font-size="17" fill="#b7dcc1">any server takes any request</text>
+<rect x="546" y="218" width="264" height="94" rx="14" fill="#1b4d35" stroke="#94d2a2" stroke-width="2"/><text x="678" y="260" text-anchor="middle" font-size="23" font-weight="600" fill="#f4ecd2">oak-server</text><text x="678" y="288" text-anchor="middle" font-size="17" fill="#b7dcc1">records split over shards</text>
+<rect x="546" y="328" width="264" height="94" rx="14" fill="#1b4d35" stroke="#94d2a2" stroke-width="2"/><text x="678" y="370" text-anchor="middle" font-size="23" font-weight="600" fill="#f4ecd2">oak-server</text><text x="678" y="398" text-anchor="middle" font-size="17" fill="#b7dcc1">takes over if one is lost</text>
+<rect x="970" y="180" width="260" height="170" rx="14" fill="#1b4d35" stroke="#94d2a2" stroke-width="2"/><text x="1100" y="260" text-anchor="middle" font-size="23" font-weight="600" fill="#f4ecd2">oak-runner</text><text x="1100" y="288" text-anchor="middle" font-size="17" fill="#b7dcc1">sandbox or virtual machine</text>
+<rect x="500" y="512" width="356" height="92" rx="14" fill="#1b4d35" stroke="#94d2a2" stroke-width="2"/><text x="678" y="553" text-anchor="middle" font-size="23" font-weight="600" fill="#f4ecd2">file contents</text><text x="678" y="581" text-anchor="middle" font-size="17" fill="#b7dcc1">on their disks, or in an S3 bucket</text>
+</g></svg>

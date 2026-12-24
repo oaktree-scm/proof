@@ -1,0 +1,37 @@
+[landing]
+p99_ms = { most = 100, meaning = "Upload and land one change, three copies, counted from when it was due" }
+per_second = { least = 990, meaning = "Landings finished each second, of 1,000 asked for" }
+failed = { most = 0, meaning = "Landings that were refused or lost" }
+
+[cached-read]
+p99_ms = { most = 10, meaning = "Read an object that the cache holds, permission check included" }
+failed = { most = 0, meaning = "Reads that failed" }
+from_cache = { least = 0.99, meaning = "Share of objects that did not come from the main server" }
+
+[lost-leader]
+longest_wait_s = { most = 5, meaning = "Longest time any writer waited after a server was killed" }
+lost = { most = 0, meaning = "Accepted writes that could not be read back from every server" }
+
+[clone]
+history_ratio = { most = 1.3, meaning = "Clone time with 2,000 more changes of history, compared with one change" }
+sparse_share = { most = 0.35, meaning = "Clone time for 1% of the files, compared with all of them" }
+
+[checkout]
+virtual_clone_s = { most = 2, meaning = "Virtual checkout of 50,000 files" }
+status_ms = { most = 500, meaning = "Status in that checkout after editing one file" }
+commit_ms = { most = 1000, meaning = "Commit of that file" }
+
+[shards]
+three_share = { least = 0.8, meaning = "Throughput of 3 shards compared with 3 times one shard" }
+six_share = { least = 0.8, meaning = "Throughput of 6 shards compared with 2 times 3 shards" }
+
+[hostile]
+p99_ms = { most = 200, meaning = "Upload and land while others send 3,000 bad requests a second" }
+failed = { most = 0, meaning = "Good requests that failed" }
+let_in = { most = 0, meaning = "Bad requests that were answered as if they were good" }
+
+[soak]
+lost = { most = 0, meaning = "Accepted writes that could not be read back from every server" }
+longest_wait_s = { most = 10, meaning = "Longest time any writer waited while servers were killed, frozen and damaged" }
+damaged = { most = 0, meaning = "Damaged objects left at the end" }
+memory_growth = { most = 1.5, meaning = "Memory at the end compared with after a sixth of the time" }

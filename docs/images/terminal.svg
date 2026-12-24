@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-label="A terminal session: change a file, commit, land, list the history, undo and redo">
+<rect width="1000" height="560" rx="18" fill="#0b1f15"/><path d="M0 18A18 18 0 0 1 18 0H982A18 18 0 0 1 1000 18V44H0z" fill="#143a28"/>
+<circle cx="28" cy="22" r="7" fill="#e76f51"/><circle cx="52" cy="22" r="7" fill="#e9c46a"/><circle cx="76" cy="22" r="7" fill="#94d2a2"/>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="18" xml:space="preserve">
+<text x="30" y="80" fill="#f4ecd2" font-weight="700">$ oak status</text>
+<text x="30" y="106" fill="#cfe5d6" font-weight="400">on main at 491683d5668c</text>
+<text x="30" y="132" fill="#cfe5d6" font-weight="400">  modified   src/main.rs</text>
+<text x="30" y="158" fill="#94d2a2" font-weight="400">next: oak commit -m &lt;message&gt;</text>
+<text x="30" y="198" fill="#f4ecd2" font-weight="700">$ oak commit -m "Greet the forest"</text>
+<text x="30" y="224" fill="#cfe5d6" font-weight="400">committed 1 file on main as 11bd34c0cc84</text>
+<text x="30" y="250" fill="#94d2a2" font-weight="400">next: oak land</text>
+<text x="30" y="290" fill="#f4ecd2" font-weight="700">$ oak land</text>
+<text x="30" y="316" fill="#cfe5d6" font-weight="400">landed 1 change on main; now at 11bd34c0cc84</text>
+<text x="30" y="356" fill="#f4ecd2" font-weight="700">$ oak log</text>
+<text x="30" y="382" fill="#cfe5d6" font-weight="400">11bd34c0cc84  2026-12-24 15:04:33Z  ana   Greet the forest</text>
+<text x="30" y="408" fill="#cfe5d6" font-weight="400">491683d5668c  2026-12-24 15:04:33Z  ana   Start</text>
+<text x="30" y="448" fill="#f4ecd2" font-weight="700">$ oak undo</text>
+<text x="30" y="474" fill="#cfe5d6" font-weight="400">undid: commit</text>
+<text x="30" y="500" fill="#94d2a2" font-weight="400">next: oak redo</text>
+</g></svg>

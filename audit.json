@@ -1,0 +1,568 @@
+{
+  "source": "The audit of 2026-12 that led to this rewrite",
+  "about": "What each finding turned into: what must hold now, and the tests that show it.",
+  "rows": [
+    {
+      "area": "Storage",
+      "needs": "A damaged, lost or empty index costs no data",
+      "state": "met",
+      "tests": [
+        "oaktree-storage::losing_or_emptying_the_index_loses_no_objects",
+        "oaktree-storage::any_damaged_index_byte_loses_no_objects",
+        "oaktree-storage::any_damaged_pack_byte_costs_at_most_one_object"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "A second process cannot cut off what the first is writing",
+      "state": "met",
+      "tests": [
+        "oaktree-storage::a_second_opener_is_refused_until_the_first_closes",
+        "oaktree-cli::commands_at_the_same_time_wait_for_each_other"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "Nothing acknowledged is lost when a process is killed",
+      "state": "met",
+      "tests": [
+        "oaktree-storage::killing_a_writer_never_loses_an_acknowledged_object",
+        "oaktree-cli::nothing_acknowledged_is_lost_when_the_server_is_killed"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "Packs rotate, unused objects go away, and writes stop before the disk is full",
+      "state": "met",
+      "tests": [
+        "oaktree-storage::packs_rotate_and_reopen_across_segments",
+        "oaktree-storage::unwanted_objects_are_removed_and_the_rest_stay_readable",
+        "oaktree-storage::writes_stop_before_the_disk_is_full",
+        "oaktree-platform::only_what_nothing_refers_to_is_removed"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "A commit does not store a new history of every path",
+      "state": "met",
+      "tests": [
+        "oaktree-derive::a_large_directory_costs_little_to_change",
+        "oaktree-derive::indexes_are_kept_for_directories_that_did_not_change"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "A whole repository can be saved and restored at any size, and by a server that trusts the first",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_repository_moves_whole_between_servers",
+        "oaktree-server::a_server_is_restored_as_it_was_at_either_backup",
+        "oaktree-server::a_cluster_is_restored_from_a_bucket"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "Many machines share the work, and losing one loses nothing",
+      "state": "met",
+      "tests": [
+        "oaktree-server::a_single_server_grows_into_a_cluster_and_survives_losing_a_node",
+        "oaktree-server::killing_and_freezing_nodes_loses_nothing_that_was_accepted",
+        "oaktree-cluster::five_nodes_survive_trouble"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "A very old base still sees every change made since",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::a_very_old_base_still_sees_every_later_change"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "Replacing a directory with a file keeps the file",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::replacing_a_directory_with_a_file_keeps_the_file"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "A file and a directory of the same name are a conflict",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::a_file_cannot_silently_replace_a_directory_or_the_reverse"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "Merge bases follow every parent, so reverted work stays reverted",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::a_change_reverted_on_main_does_not_come_back_from_a_feature_branch",
+        "oaktree-merge::ancestry_and_merge_bases_match_reachability"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "Line endings and final newlines survive a merge",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::separate_edits_combine_and_keep_line_endings"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "Lines added on both sides are combined only when asked for",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::additions_combine_only_on_request_and_escaping_links_are_refused"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "A long name cannot make a branch unreadable",
+      "state": "met",
+      "tests": [
+        "oaktree-core::path_and_symlink_validation_blocks_traversal_bidi_and_reserved",
+        "oaktree-merge::a_name_as_long_as_a_disk_allows_lands_and_is_read_back"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "Histories with many merges are walked once",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::many_stacked_merges_are_walked_once_each",
+        "oaktree-derive::a_history_of_5000_changes_is_derived_without_recursion"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "Each landing obeys its own rules, and a bad one fails alone",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::each_landing_obeys_its_own_policy_and_a_bad_one_fails_alone"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A token can only be narrowed, and never to a name of the caller's choice",
+      "state": "met",
+      "tests": [
+        "oaktree-auth::a_delegated_token_can_only_get_narrower",
+        "oaktree-platform::agents_stay_inside_what_they_were_given"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "An organization's owner has no power over the platform",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::every_operation_is_closed_to_everyone_it_should_be",
+        "oaktree-auth::account_and_platform_actions_are_out_of_reach_for_agents_and_limited_tokens"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "No number, text or list in a request breaks the server",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::no_input_is_too_strange_for_an_operation",
+        "oaktree-server::mistakes_get_clear_answers"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "Knowing an object's id does not help to read it",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::knowing_an_objects_id_does_not_reveal_it_from_another_repository",
+        "oaktree-platform::restricted_paths_stay_hidden_everywhere"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "An archive goes where its owner may put it, from a server that is trusted",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_repository_moves_whole_between_servers",
+        "oaktree-server::a_repository_moves_between_servers_that_trust_each_other"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "An archive holds nothing about anyone else",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::an_exported_repository_holds_nothing_of_anyone_else"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "Secrets reach only the job they are for",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::secrets_reach_only_the_leased_runner_and_stay_out_of_logs",
+        "oaktree-platform::outside_workloads_get_only_what_their_rule_allows"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A cache asks the main server before it answers",
+      "state": "met",
+      "tests": [
+        "oaktree-server::a_cache_answers_only_what_the_main_server_allows"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A new machine gets no more than the person who approved it",
+      "state": "met",
+      "tests": [
+        "oaktree-auth::a_new_device_is_added_only_after_its_code_is_approved"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "Only a running job gets an identity, with facts the server knows",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::only_the_lease_holder_can_finish_a_job_and_only_with_its_own_key",
+        "oaktree-platform::secrets_reach_only_the_leased_runner_and_stay_out_of_logs"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "Nobody can take over another organization's app",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::apps_stay_inside_their_installation"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "Container images follow their repository's permissions",
+      "state": "met",
+      "tests": [
+        "oaktree-server::container_tools_can_push_and_pull",
+        "oaktree-platform::images_are_checked_before_they_are_accepted"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "Every way to land goes through the same rules",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::two_people_review_and_land_a_stack",
+        "oaktree-platform::a_queued_review_lands_only_while_everything_about_it_still_holds",
+        "oaktree-platform::an_experiment_ranks_attempts_and_lands_the_winner"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "One job goes to one runner, and comes back if that runner is lost",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_lost_runner_gives_its_job_back",
+        "oaktree-platform::only_the_lease_holder_can_finish_a_job_and_only_with_its_own_key"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "Revoking anything ends everything made from it",
+      "state": "met",
+      "tests": [
+        "oaktree-auth::revoking_anything_in_the_chain_revokes_everything_below_it"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "New signing keys never lose a secret or an old signature",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::administrators_can_audit_rotate_and_recover",
+        "oaktree-crypto::older_signatures_stay_valid_after_a_rotation"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "One address cannot use up the server, and a mistake is not punished forever",
+      "state": "met",
+      "tests": [
+        "oaktree-server::one_address_cannot_take_every_connection",
+        "oaktree-auth::repeated_bad_tokens_lock_an_address_out_only_for_a_while"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A repeated request does its work once, and a trial run does none",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::dry_runs_and_repeats_change_nothing_extra"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A second person is asked where an organization wants that",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::guarded_operations_need_a_second_person"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "Certificates come from files or an authority, and are renewed while running",
+      "state": "met",
+      "tests": [
+        "oaktree-server::a_server_gets_its_own_certificate_and_keeps_it",
+        "oaktree-server::a_new_certificate_is_picked_up_and_a_broken_one_is_not"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "A name with several addresses is reached over every transport",
+      "state": "met",
+      "tests": [
+        "oaktree-client::a_silent_address_does_not_hold_up_the_next",
+        "oaktree-server::files_travel_over_http3"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "People and workloads sign in with standard providers",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::people_sign_in_through_their_company",
+        "oaktree-platform::outside_workloads_get_only_what_their_rule_allows"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "Large files pass in both directions",
+      "state": "met",
+      "tests": [
+        "oaktree-server::files_travel_over_http2",
+        "oaktree-server::container_tools_can_push_and_pull"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "People open accounts, add machines, and can leave with their data",
+      "state": "met",
+      "tests": [
+        "oaktree-cli::a_second_machine_signs_in_with_approval",
+        "oaktree-platform::an_account_and_its_organizations_can_be_deleted"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "Webhooks are delivered, retried, and never sent to a private network",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::webhooks_are_signed_retried_and_can_be_sent_again",
+        "oaktree-server::outgoing_calls_stay_off_private_networks"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "A secret can be used for a call without being shown",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_secret_is_sent_only_where_it_may_go_and_never_shown"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "News arrives as a stream, and only for those who may read it",
+      "state": "met",
+      "tests": [
+        "oaktree-server::watchers_hear_news_until_they_lose_access"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "A failing test fails the pipeline",
+      "state": "met",
+      "tests": [
+        "oaktree-runner::a_failing_test_fails_the_pipeline_and_its_fix_passes"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "A result counts only from the runner that did the work",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::only_the_lease_holder_can_finish_a_job_and_only_with_its_own_key"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "A job is skipped only when nothing it looked at has changed",
+      "state": "met",
+      "tests": [
+        "oaktree-runner::a_job_runs_again_only_when_something_it_looked_at_changed",
+        "oaktree-platform::identical_work_is_not_repeated"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "Code from outside runs apart from this machine, without secrets",
+      "state": "met",
+      "tests": [
+        "oaktree-runner::code_from_a_stranger_runs_in_a_machine_of_its_own",
+        "oaktree-platform::outside_code_waits_for_approval_and_never_sees_secrets"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "A job sees its own files only, and reaches only the hosts it named",
+      "state": "met",
+      "tests": [
+        "oaktree-runner::a_job_sees_its_files_and_nothing_of_this_machine",
+        "oaktree-runner::a_job_reaches_only_the_hosts_it_named"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "The merge queue runs the real pipelines on what will land",
+      "state": "met",
+      "tests": [
+        "oaktree-runner::a_merge_queue_lands_what_real_jobs_accept_and_undoes_what_broke_later",
+        "oaktree-platform::reviews_are_tested_together_and_what_lands_is_exactly_what_passed"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "A rollback goes only to something that was live before",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_bad_wave_rolls_back_to_what_was_live"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "A release's signatures are checked before it is published",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_release_is_signed_locked_and_shows_who_built_it"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "Experiments and previews outlive a restart and are cleaned up",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::an_experiment_ranks_attempts_and_lands_the_winner",
+        "oaktree-platform::previews_live_side_by_side_and_expire"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "A clone has everything it needs, and says so when it was cut off",
+      "state": "met",
+      "tests": [
+        "oaktree-workspace::two_people_share_work_through_a_server",
+        "oaktree-workspace::a_clone_cut_off_halfway_can_be_finished"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "No command destroys work that was not committed",
+      "state": "met",
+      "tests": [
+        "oaktree-workspace::no_command_overwrites_uncommitted_or_untracked_files",
+        "oaktree-workspace::no_sequence_of_commands_loses_content"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "A branch is never made, moved or lost by accident",
+      "state": "met",
+      "tests": [
+        "oaktree-workspace::branches_are_never_silently_created_moved_or_lost"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "Getting new changes keeps your own, and landing sends all of them",
+      "state": "met",
+      "tests": [
+        "oaktree-cli::two_people_work_together_from_the_command_line",
+        "oaktree-workspace::work_that_landed_elsewhere_is_not_replayed"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "A review can be asked for from the command line, resolved and landed",
+      "state": "met",
+      "tests": [
+        "oaktree-cli::two_people_work_together_from_the_command_line"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "A mistyped value is refused, and never taken for something else",
+      "state": "met",
+      "tests": [
+        "oaktree-cli::wrong_usage_is_explained_and_never_ignored",
+        "oaktree-cli::typos_get_a_suggestion"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "A trial run changes nothing, or is refused",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::dry_runs_and_repeats_change_nothing_extra",
+        "oaktree-cli::wrong_usage_is_explained_and_never_ignored"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "Stash, restore, revert, undo, bisect and ignore files work",
+      "state": "met",
+      "tests": [
+        "oaktree-workspace::stash_restore_revert_and_undo_give_everything_back",
+        "oaktree-workspace::bisect_finds_the_change_that_broke_things",
+        "oaktree-workspace::ignored_files_and_links_are_never_written_through"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "Conflicts can be resolved, continued or given up",
+      "state": "met",
+      "tests": [
+        "oaktree-workspace::a_conflicted_merge_can_be_resolved_or_aborted",
+        "oaktree-workspace::a_rebase_stops_and_resumes_at_every_conflict"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "Issues can be discussed, edited, closed and reopened",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::an_issue_is_discussed_edited_closed_and_reopened"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "Repositories and organizations can be renamed, moved, deleted and brought back",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::renamed_repositories_forward_and_deleted_ones_can_come_back",
+        "oaktree-platform::an_account_and_its_organizations_can_be_deleted"
+      ]
+    },
+    {
+      "area": "Command line",
+      "needs": "Every command, its input and its route come from one definition",
+      "state": "met",
+      "tests": [
+        "oaktree-cli::every_command_has_a_schema",
+        "oaktree-platform::every_operation_in_the_source_is_registered_once",
+        "oaktree-cli::commands_are_found_by_what_they_do"
+      ]
+    }
+  ]
+}

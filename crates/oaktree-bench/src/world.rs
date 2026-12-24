@@ -1,0 +1,114 @@
+use crate::load::Lane;
+use oaktree_testing::processes::{Processes, Shape};
+use oaktree_testing::{Any, Bench, Made, Person};
+use serde_json::json;
+use std::collections::VecDeque;
+use std::path::PathBuf;
+
+const FILES_IN_A_CHANGE: usize = 3;
+const LINES_IN_A_FILE: usize = 40;
+
+pub struct Programs {
+    pub server: PathBuf,
+    pub oak: PathBuf,
+}
+
+impl Programs {
+    pub fn find() -> Any<Self> {
+        let own = std::env::current_exe()?;
+        let dir = own.parent().ok_or("this program is nowhere")?;
+        let found = Self {
+            server: dir.join("oak-server"),
+            oak: dir.join("oak"),
+        };
+        for path in [&found.server, &found.oak] {
+            if !path.exists() {
+                let reason = "build everything with 'cargo build --release' first";
+                return Err(format!("{} is missing; {reason}", path.display()).into());
+            }
+        }
+        Ok(found)
+    }
+}
+
+pub struct World {
+    pub servers: Processes,
+    pub people: Vec<Person>,
+}
+
+pub struct Landing {
+    who: Person,
+    repo: String,
+    waiting: VecDeque<Made>,
+}
+
+impl Lane for Landing {
+    async fn step(&mut self) -> Any<()> {
+        let made = self.waiting.pop_front().ok_or("out of prepared changes")?;
+        self.who.land(&self.who.name, &self.repo, made).await?;
+        Ok(())
+    }
+}
+
+pub fn text(seed: usize) -> String {
+    (0..LINES_IN_A_FILE)
+        .map(|line| format!("let value_{line} = {};\n", seed.wrapping_mul(2_654_435_761) ^ (line << 7)))
+        .collect()
+}
+
+fn prepare(author: &Person, seed: usize, count: usize) -> Any<VecDeque<Made>> {
+    let bench = Bench::default();
+    let mut tip = None;
+    let mut all = VecDeque::with_capacity(count);
+    for number in 0..count {
+        let files: Vec<(String, String)> = (0..FILES_IN_A_CHANGE)
+            .map(|at| {
+                let place = number * FILES_IN_A_CHANGE + at;
+                let path = format!("src/part{}/file{}.rs", place % 23, place % 211);
+                (path, text((seed << 24) ^ place))
+            })
+            .collect();
+        let files: Vec<(&str, Option<&[u8]>)> =
+            files.iter().map(|(path, text)| (path.as_str(), Some(text.as_bytes()))).collect();
+        let made = bench.change(&author.name, &author.key, tip, &files, "Change some files")?;
+        tip = Some(made.id);
+        all.push_back(made);
+    }
+    Ok(all)
+}
+
+impl World {
+    pub async fn open(programs: &Programs, shape: &Shape<'_>, people: usize) -> Any<Self> {
+        let servers = Processes::start(&programs.server, shape).await?;
+        let mut all = Vec::new();
+        for number in 0..people {
+            all.push(servers.nodes[0].register(&format!("person{number}")).await?);
+        }
+        Ok(Self {
+            servers,
+            people: all,
+        })
+    }
+
+    pub async fn landings(&self, repos: usize, each: usize) -> Any<Vec<Landing>> {
+        let mut preparing = Vec::new();
+        for number in 0..repos {
+            let person = &self.people[number % self.people.len()];
+            let node = &self.servers.nodes[number % self.servers.nodes.len()];
+            let who = node.person(&person.name, &person.key)?;
+            let repo = format!("repo{number}");
+            who.ask("repo.create", json!({ "org": who.name, "name": repo })).await?;
+            preparing.push(tokio::task::spawn_blocking(move || {
+                let waiting = prepare(&who, number, each + 1)?;
+                Any::Ok(Landing { who, repo, waiting })
+            }));
+        }
+        let mut lanes = Vec::new();
+        for work in preparing {
+            let mut lane = work.await??;
+            lane.step().await?;
+            lanes.push(lane);
+        }
+        Ok(lanes)
+    }
+}
