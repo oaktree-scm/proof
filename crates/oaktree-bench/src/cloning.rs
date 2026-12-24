@@ -45,6 +45,14 @@ impl Desk<'_> {
     }
 }
 
+impl Drop for Desk<'_> {
+    fn drop(&mut self) {
+        if self.home.join("large/d0").exists() {
+            let _ = self.oak(self.home, &["unmount", "large"]);
+        }
+    }
+}
+
 fn middle(mut all: Vec<f64>) -> f64 {
     all.sort_by(f64::total_cmp);
     all.get(all.len() / 2).copied().unwrap_or(f64::INFINITY)
@@ -154,9 +162,8 @@ pub async fn checkout(programs: &Programs) -> Any<Findings> {
         let commit = desk.oak(&dir, &["commit", "-m", "Edit"])?;
         Ok((first_read, status, commit))
     };
-    let worked = work();
+    let (first_read, status, commit) = work()?;
     desk.oak(desk.home, &["unmount", "large"])?;
-    let (first_read, status, commit) = worked?;
     let mut found = Findings::default();
     found.set("virtual_clone_s", cloned);
     found.set("status_ms", status * 1000.0);
