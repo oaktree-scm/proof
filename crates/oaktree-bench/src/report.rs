@@ -249,7 +249,7 @@ mod tests {
             sections: vec![undecided],
         });
         assert!(page.contains("Limits met: 1. Missed: 0."), "{page}");
-        assert!(page.contains("not decided: the limit needs 120% of this machine's CPU"), "{page}");
+        assert!(page.contains("not decided: the limit needs 120% of the CPU it could use"), "{page}");
         Ok(())
     }
 

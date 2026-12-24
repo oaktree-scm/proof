@@ -33,11 +33,44 @@ fn numbers(line: &str) -> Vec<f64> {
     line.split_whitespace().filter_map(|word| word.parse().ok()).collect()
 }
 
+fn listed(list: &str) -> Vec<usize> {
+    let ranges = list.trim().split(',').filter_map(|part| {
+        let (first, last) = part.split_once('-').unwrap_or((part, part));
+        Some(first.parse().ok()?..=last.parse().ok()?)
+    });
+    ranges.flatten().collect()
+}
+
+fn allowed() -> String {
+    let status = read("/proc/self/status");
+    let list = status.lines().find_map(|line| line.strip_prefix("Cpus_allowed_list:"));
+    list.unwrap_or_default().trim().to_string()
+}
+
+fn busy_and_all(stat: &str, processors: &[usize]) -> (f64, f64) {
+    let times = stat.lines().filter_map(|line| {
+        let (number, times) = line.strip_prefix("cpu")?.split_once(' ')?;
+        processors.contains(&number.parse().ok()?).then(|| numbers(times))
+    });
+    times.fold((0.0, 0.0), |(busy, all), times| {
+        let sum = times.iter().take(8).sum::<f64>();
+        let idle = times.iter().skip(3).take(2).sum::<f64>();
+        (busy + sum - idle, all + sum)
+    })
+}
+
 fn cpu() -> (f64, f64) {
-    let text = read("/proc/stat");
-    let times = numbers(text.lines().next().unwrap_or_default());
-    let idle = times.iter().skip(3).take(2).sum::<f64>();
-    (times.iter().take(8).sum::<f64>() - idle, times.iter().take(8).sum())
+    busy_and_all(&read("/proc/stat"), &listed(&allowed()))
+}
+
+pub fn processors() -> String {
+    let (own, all) = (allowed(), read("/sys/devices/system/cpu/online"));
+    match (listed(&own).len(), listed(&all).len()) {
+        (some, every) if some < every => {
+            format!("{some} of its {every} processor threads (numbers {own})")
+        }
+        (_, every) => format!("all {every} processor threads"),
+    }
 }
 
 fn disks() -> Vec<(String, Disk)> {
@@ -100,7 +133,7 @@ impl Usage {
         let needed = self.cpu * times_as_much;
         if needed > 1.0 {
             return Some(format!(
-                "the limit needs {:.0}% of this machine's CPU, going by the {:.0}% that this run used",
+                "the limit needs {:.0}% of the CPU it could use, going by the {:.0}% that this run used",
                 needed * 100.0,
                 self.cpu * 100.0
             ));
@@ -125,7 +158,7 @@ impl Usage {
 pub fn describe() -> String {
     let info = read("/proc/cpuinfo");
     let model = info.lines().find_map(|line| line.strip_prefix("model name")).unwrap_or_default();
-    let count = std::thread::available_parallelism().map_or(1, usize::from);
+    let count = listed(&read("/sys/devices/system/cpu/online")).len();
     let memory = numbers(read("/proc/meminfo").lines().next().unwrap_or_default());
     let gigabytes = memory.first().unwrap_or(&0.0) / (1024.0 * 1024.0);
     let disks: Vec<String> = disks()
@@ -145,4 +178,17 @@ pub fn memory_mb(process: u32) -> f64 {
     let status = read(&format!("/proc/{process}/status"));
     let line = status.lines().find(|line| line.starts_with("VmRSS"));
     line.map(numbers).and_then(|all| all.first().copied()).unwrap_or(0.0) / 1024.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_processors_that_may_be_used_are_counted() {
+        assert_eq!(listed("0-2,7\n"), [0, 1, 2, 7]);
+        let stat = "cpu  9 9 9 9 9 9 9 9\ncpu0 0 0 0 100 0 0 0 0\ncpu1 70 0 10 10 10 0 0 0\nintr 5";
+        assert_eq!(busy_and_all(stat, &[1]), (80.0, 100.0));
+        assert_eq!(busy_and_all(stat, &[0, 1]), (80.0, 200.0));
+    }
 }

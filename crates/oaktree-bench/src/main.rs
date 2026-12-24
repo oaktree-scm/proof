@@ -88,7 +88,7 @@ async fn run(cli: &Cli) -> Any<Overall> {
             Scenario::Soak => format!(" for {} minutes", cli.minutes),
             _ => format!(" with {} seconds of load", cli.seconds),
         };
-        let measured = format!("{}{how}, {fingerprint}", time_text(now_ns()));
+        let measured = format!("{}{how} on {}, {fingerprint}", time_text(now_ns()), machine::processors());
         let section = report::judge(value.get_name(), findings, measured)?;
         section.print();
         overall = overall.max(section.overall());
