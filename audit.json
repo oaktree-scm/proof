@@ -1112,6 +1112,23 @@
       ]
     },
     {
+      "area": "Merging",
+      "needs": "Once signatures are demanded no unsigned change gets onto a branch by merging, moving a branch, forking or starting a new one",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::unsigned_changes_stay_off_every_branch_once_signatures_are_demanded",
+        "oaktree-platform::what_the_queue_lands_is_signed_even_when_that_is_demanded_halfway"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "A client goes back to signing when its quick key is refused, and never resumes a session of another key",
+      "state": "met",
+      "tests": [
+        "oaktree-server::a_client_signs_again_when_its_quick_key_is_refused_and_resumes_only_its_own_session"
+      ]
+    },
+    {
       "area": "Storage",
       "needs": "A server that lost power is back without reading its whole database first",
       "state": "met",
