@@ -1102,6 +1102,16 @@
       ]
     },
     {
+      "area": "Server",
+      "needs": "A repository many people work in at once makes them wait a moment and refuses nobody, and everyday work in it stays in one shard",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_crowded_repository_refuses_nobody",
+        "oaktree-platform::everyday_work_in_a_repository_stays_in_one_shard",
+        "oaktree-storage::totals_grow_without_anyone_waiting"
+      ]
+    },
+    {
       "area": "Storage",
       "needs": "A server that lost power is back without reading its whole database first",
       "state": "met",
