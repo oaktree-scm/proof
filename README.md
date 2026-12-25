@@ -98,7 +98,7 @@ Oak is **version 0.1 and has not been used in production**. Before you trust it 
 - it has been tested on one machine, including clusters whose servers are killed and frozen under load, but not across real data centers;
 - speed targets are written down in [`limits.toml`](crates/oaktree-bench/limits.toml), and results will be published once the benchmark has been run in full;
 - storage formats may still change;
-- `oak` holds each file in memory while it stores or writes it, so very large files need that much free memory;
+- one file can be up to 16 GiB; larger ones are refused;
 - there are no hooks on your own machine: checks run in pipelines, before landing.
 
 [`parity.json`](parity.json) and [`audit.json`](audit.json) list what Oak promises, and name the test that shows each one.

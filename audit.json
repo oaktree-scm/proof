@@ -858,6 +858,53 @@
       ]
     },
     {
+      "area": "Access",
+      "needs": "Stalled and slow requests can hold only a set amount of memory, one account only a share of it, and others keep working",
+      "state": "met",
+      "tests": [
+        "oaktree-server::stalled_requests_cannot_use_up_the_memory_or_stop_others",
+        "oaktree-server::nobody_can_hold_more_than_their_share_and_all_of_it_comes_back",
+        "oaktree-server::a_request_waits_for_room_and_is_told_when_there_is_none",
+        "oaktree-server::an_upload_without_its_objects_is_refused_at_once"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "A download that breaks off goes on from what has arrived",
+      "state": "met",
+      "tests": [
+        "oaktree-server::what_arrives_is_kept_in_few_parts_and_not_asked_for_again_when_the_line_breaks"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "Agents deploy, go back, and use limited secrets only where a person allowed it",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::an_agent_deploys_and_goes_back_only_where_agents_may",
+        "oaktree-platform::a_secret_is_sent_only_where_and_by_whom_it_may_be",
+        "oaktree-platform::a_fleet_is_started_only_by_its_team"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A review or a protected name is changed only by those it belongs to, and only by saying what is replaced",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_review_is_changed_by_its_author_or_an_administrator_until_it_lands",
+        "oaktree-platform::a_protected_name_moves_only_when_an_administrator_insists"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "Questions and goals that have no whole answer are refused, not answered in part",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::reading_says_when_it_cannot_answer_whole",
+        "oaktree-platform::an_experiment_needs_goals_that_can_be_judged"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",
