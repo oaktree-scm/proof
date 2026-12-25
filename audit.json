@@ -1154,6 +1154,31 @@
       ]
     },
     {
+      "area": "Cluster",
+      "needs": "However many people wait at once on one server, their work goes on and nobody is sent away",
+      "state": "met",
+      "tests": [
+        "oaktree-cluster::more_people_can_wait_than_there_are_threads"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A new branch never starts from unsigned or unprotected work that the rules refuse, even if the rules or the branch change halfway",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_new_branch_never_starts_from_what_the_rules_refuse_whatever_changes_meanwhile"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "Leases never make landing slow, however many paths someone names, and hold exactly their folders",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::nobody_can_slow_a_repository_down_with_leases",
+        "oaktree-platform::a_lease_holds_its_folders_and_nothing_beside_them"
+      ]
+    },
+    {
       "area": "Working copy",
       "needs": "A deletion or a new name in a virtual checkout is called saved only when it is, also after the disk was full or failed to save",
       "state": "met",
