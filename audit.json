@@ -696,6 +696,25 @@
       ]
     },
     {
+      "area": "Cluster",
+      "needs": "Large records reach every node over slow lines, whether written, caught up on, listed or loaded",
+      "state": "met",
+      "tests": [
+        "oaktree-cluster::large_changes_reach_every_node_over_slow_lines",
+        "oaktree-cluster::a_long_list_is_read_whole_from_another_node_over_slow_lines",
+        "oaktree-cluster::a_node_is_sent_its_log_in_parts_that_arrive_in_time",
+        "oaktree-cluster::records_are_loaded_in_parts_that_arrive_in_time"
+      ]
+    },
+    {
+      "area": "Cluster",
+      "needs": "A write too large to reach the other nodes is refused whole, before any node takes it",
+      "state": "met",
+      "tests": [
+        "oaktree-storage::a_change_of_records_too_large_for_other_nodes_is_refused_whole"
+      ]
+    },
+    {
       "area": "Secrets",
       "needs": "Real keys and tokens stop a landing, mentions of them do not, and examples can be allowed by name",
       "state": "met",
@@ -779,6 +798,63 @@
       "state": "met",
       "tests": [
         "oaktree-auth::a_crowd_cannot_make_the_server_forget_who_it_shut_out"
+      ]
+    },
+    {
+      "area": "Working copy",
+      "needs": "Reading a whole folder asks the server a few times, not once for each file",
+      "state": "met",
+      "tests": [
+        "oaktree-mount::many_files_of_a_folder_are_fetched_together_and_one_alone"
+      ]
+    },
+    {
+      "area": "Working copy",
+      "needs": "What you wrote yourself is never fetched again and opens without a connection",
+      "state": "met",
+      "tests": [
+        "oaktree-mount::what_you_wrote_is_there_without_a_line_after_it_landed"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "An uploaded change must be true about its files and its place in the history",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::what_is_uploaded_must_be_what_it_says"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A private repository or image layer is never copied to where its readers are not",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_private_repository_is_only_copied_away_by_an_administrator",
+        "oaktree-platform::a_layer_is_shared_with_another_image_only_by_who_may_read_it"
+      ]
+    },
+    {
+      "area": "Testing",
+      "needs": "Only a person who may land changes can vouch for one",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::only_a_person_can_vouch_for_a_change"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "A release never changes its name or its change",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_release_keeps_its_name_and_its_change"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "Rules that shut everyone out or mean nothing are refused and change nothing",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::rules_that_would_shut_everyone_out_or_mean_nothing_are_refused"
       ]
     },
     {
