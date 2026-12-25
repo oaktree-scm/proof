@@ -1138,6 +1138,22 @@
       ]
     },
     {
+      "area": "Storage",
+      "needs": "A shard goes on saving after a big save until everyone who was reading is done, so no later change grows costlier",
+      "state": "met",
+      "tests": [
+        "oaktree-cluster::after_a_save_a_shard_saves_until_everyone_who_was_reading_is_done"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "Whoever asks a busy shard to hold still, such as a backup, is next in line",
+      "state": "met",
+      "tests": [
+        "oaktree-cluster::whoever_asks_a_shard_to_hold_still_is_next_in_line"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",
