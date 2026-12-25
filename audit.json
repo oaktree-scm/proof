@@ -905,6 +905,82 @@
       ]
     },
     {
+      "area": "Access",
+      "needs": "Files handed from job to job never leave the job's machine, whatever links the repository holds",
+      "state": "met",
+      "tests": [
+        "oaktree-runner::a_link_never_leads_a_job_s_files_out_of_its_machine"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A fleet token gives no more than its maker holds, and ends when they leave the team or the organization",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_fleet_token_gives_no_more_than_its_maker_holds_and_ends_with_their_place"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A copy of a repository never shows what the original hides, and outsiders do not see who works on it",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_copy_never_shows_what_the_original_hides",
+        "oaktree-platform::outsiders_do_not_see_who_works_on_a_repository"
+      ]
+    },
+    {
+      "area": "Access",
+      "needs": "A comment that hides or holds code never passes as a mere comment",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_comment_that_hides_or_holds_code_counts_as_logic"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "Answers nobody reads, one address, and slow servers elsewhere cannot hold up everyone else",
+      "state": "met",
+      "tests": [
+        "oaktree-server::answers_nobody_reads_give_their_place_back",
+        "oaktree-server::one_address_cannot_take_every_place",
+        "oaktree-server::slow_answers_from_elsewhere_hold_up_only_who_asked",
+        "oaktree-server::an_answer_arrives_whole_and_only_an_unread_one_is_dropped"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "Keys of the wrong size are refused before they are kept",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_key_of_the_wrong_size_is_not_kept"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "Work taken off a branch is no longer called landed, stays in its author's checkout, and can land again",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::work_taken_off_a_branch_is_not_called_landed_and_can_land_again"
+      ]
+    },
+    {
+      "area": "Cluster",
+      "needs": "A node that lost power starts again whatever part of its log reached the disk",
+      "state": "met",
+      "tests": [
+        "oaktree-cluster::a_node_never_starts_by_believing_in_an_entry_it_does_not_hold"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "A backup that stopped midway leaves no gap in the ones after it",
+      "state": "met",
+      "tests": [
+        "oaktree-server::a_backup_that_stopped_midway_leaves_no_gap_in_the_next"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",

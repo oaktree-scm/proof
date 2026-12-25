@@ -99,6 +99,7 @@ Oak is **version 0.1 and has not been used in production**. Before you trust it 
 - speed targets are written down in [`limits.toml`](crates/oaktree-bench/limits.toml), and results will be published once the benchmark has been run in full;
 - storage formats may still change;
 - one file can be up to 16 GiB; larger ones are refused;
+- someone who can already read the traffic inside your own network could send one intercepted request again to another server of the cluster, within a minute;
 - there are no hooks on your own machine: checks run in pipelines, before landing.
 
 [`parity.json`](parity.json) and [`audit.json`](audit.json) list what Oak promises, and name the test that shows each one.
