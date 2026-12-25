@@ -18,7 +18,7 @@
       "state": "met",
       "tests": [
         "oaktree-storage::a_second_opener_is_refused_until_the_first_closes",
-        "oaktree-cli::commands_at_the_same_time_wait_for_each_other"
+        "oaktree-programs::commands_at_the_same_time_wait_for_each_other"
       ]
     },
     {
@@ -27,7 +27,7 @@
       "state": "met",
       "tests": [
         "oaktree-storage::killing_a_writer_never_loses_an_acknowledged_object",
-        "oaktree-cli::nothing_acknowledged_is_lost_when_the_server_is_killed",
+        "oaktree-programs::nothing_acknowledged_is_lost_when_the_server_is_killed",
         "oaktree-storage::a_write_torn_inside_its_reserved_room_costs_nothing_else",
         "oaktree-cluster::an_unfinished_write_into_reserved_room_is_dropped_wherever_it_stopped"
       ]
@@ -361,7 +361,7 @@
       "needs": "People and workloads sign in with standard providers",
       "state": "met",
       "tests": [
-        "oaktree-cli::a_person_signs_in_through_their_company",
+        "oaktree-programs::a_person_signs_in_through_their_company",
         "oaktree-platform::people_sign_in_through_their_company",
         "oaktree-platform::outside_workloads_get_only_what_their_rule_allows"
       ]
@@ -380,7 +380,7 @@
       "needs": "People open accounts, add machines, and can leave with their data",
       "state": "met",
       "tests": [
-        "oaktree-cli::a_second_machine_signs_in_with_approval",
+        "oaktree-programs::a_second_machine_signs_in_with_approval",
         "oaktree-platform::an_account_and_its_organizations_can_be_deleted"
       ]
     },
@@ -518,7 +518,7 @@
       "needs": "Getting new changes keeps your own, and landing sends all of them",
       "state": "met",
       "tests": [
-        "oaktree-cli::two_people_work_together_from_the_command_line",
+        "oaktree-programs::two_people_work_together_from_the_command_line",
         "oaktree-testing::work_that_landed_elsewhere_is_not_replayed"
       ]
     },
@@ -527,7 +527,7 @@
       "needs": "A review can be asked for from the command line, resolved and landed",
       "state": "met",
       "tests": [
-        "oaktree-cli::two_people_work_together_from_the_command_line"
+        "oaktree-programs::two_people_work_together_from_the_command_line"
       ]
     },
     {
@@ -535,7 +535,7 @@
       "needs": "A mistyped value is refused, and never taken for something else",
       "state": "met",
       "tests": [
-        "oaktree-cli::wrong_usage_is_explained_and_never_ignored",
+        "oaktree-programs::wrong_usage_is_explained_and_never_ignored",
         "oaktree-cli::typos_get_a_suggestion"
       ]
     },
@@ -545,8 +545,8 @@
       "state": "met",
       "tests": [
         "oaktree-platform::dry_runs_and_repeats_change_nothing_extra",
-        "oaktree-cli::a_trial_run_leaves_the_workspace_as_it_was",
-        "oaktree-cli::wrong_usage_is_explained_and_never_ignored"
+        "oaktree-programs::a_trial_run_leaves_the_workspace_as_it_was",
+        "oaktree-programs::wrong_usage_is_explained_and_never_ignored"
       ]
     },
     {
@@ -610,7 +610,7 @@
       "needs": "No shipped function exists only so that a test can call it",
       "state": "met",
       "tests": [
-        "oaktree-testing::nothing_public_is_used_by_tests_alone"
+        "oaktree-programs::nothing_public_is_used_by_tests_alone"
       ]
     },
     {
@@ -636,7 +636,7 @@
       "tests": [
         "oaktree-server::random_work_by_many_people_always_matches_a_simple_model",
         "oaktree-server::random_work_through_any_node_always_matches_a_simple_model",
-        "oaktree-cli::folders_full_of_odd_files_always_end_up_the_same",
+        "oaktree-programs::folders_full_of_odd_files_always_end_up_the_same",
         "oaktree-merge::a_merge_keeps_both_changes_whole_or_asks_for_every_mix_of_file_states"
       ]
     },

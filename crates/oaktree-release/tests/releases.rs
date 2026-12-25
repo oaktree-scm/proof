@@ -91,6 +91,11 @@ fn the_list_of_parts_names_what_is_shipped_and_only_that() -> Any<()> {
         assert_eq!(sum.len(), 64, "{part}");
         assert!(part["licenses"][0]["expression"].is_string(), "{part}");
     }
+    for part in parts.iter().filter(|part| ["oaktree-server", "oaktree-iam"].contains(&name(part).as_str())) {
+        let place = part["externalReferences"][0]["url"].as_str().unwrap_or_default();
+        assert!(place.starts_with("https://github.com/oaktree-scm/"), "{part}");
+        assert_eq!(place.split_once('#').map_or(0, |(_, commit)| commit.len()), 40, "{part}");
+    }
     let known: BTreeSet<&str> = parts.iter().filter_map(|part| part["bom-ref"].as_str()).collect();
     for link in list["dependencies"].as_array().ok_or("no links")? {
         for to in link["dependsOn"].as_array().ok_or("no links")? {

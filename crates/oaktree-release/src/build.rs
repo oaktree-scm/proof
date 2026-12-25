@@ -24,10 +24,10 @@ pub fn shipped() -> Vec<Program> {
     const USUAL: &str = "x86_64-unknown-linux-gnu";
     const ALONE: &str = "x86_64-unknown-linux-musl";
     vec![
-        program("oaktree-cli", "oak", USUAL),
+        program("oaktree-programs", "oak", USUAL),
         program("oaktree-guest", "oak-guest", ALONE),
-        program("oaktree-runner", "oak-runner", USUAL),
-        program("oaktree-server", "oak-server", USUAL),
+        program("oaktree-programs", "oak-runner", USUAL),
+        program("oaktree-programs", "oak-server", USUAL),
     ]
 }
 

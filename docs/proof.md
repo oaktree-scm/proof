@@ -1,30 +1,30 @@
 # How Oak is tested
 
-`cargo nextest run --workspace` runs everything that needs only this machine. [`audit.json`](../audit.json) and [`parity.json`](../parity.json) say which test shows which promise, and a test checks that those names exist.
+In each repository, `cargo nextest run --workspace` runs everything that needs only this machine. [`audit.json`](../audit.json) and [`parity.json`](../parity.json) say which test shows which promise, and a test checks that those names exist.
 
 Some proof needs more than that. This page says what, and how to run it.
 
 ## On a disk that forgets
 
-A disk may keep any part of what it was given until a program asks it to sync, and lose the rest when the power goes. The tests bring [such a disk](../crates/oaktree-testing/src/disk.rs). It remembers which writes and names were synced. When its power is cut it keeps those, and a random part of the rest, down to single sectors. It can also fail to sync or be full.
+A disk may keep any part of what it was given until a program asks it to sync, and lose the rest when the power goes. The tests bring [such a disk](https://github.com/oaktree-scm/server/blob/main/crates/oaktree-testing/src/disk.rs). It remembers which writes and names were synced. When its power is cut it keeps those, and a random part of the rest, down to single sectors. It can also fail to sync or be full.
 
-- [`stores.rs`](../crates/oaktree-testing/tests/stores.rs) runs the object store, the records and the log of a shard on it. Six threads write while the disk fails, fills up or loses power, or the program is killed. After each of 60 rounds, what was confirmed must still be there.
-- [`workspaces.rs`](../crates/oaktree-testing/tests/workspaces.rs) cuts `oak` off in the middle of commits, switches, merges, stashes, undos and more. The next command must find everything as before or as after, and `status` must tell the truth about every file.
-- [`disks.rs`](../crates/oaktree-server/tests/disks.rs) does the same with whole servers, alone and three in a cluster.
+- [`stores.rs`](https://github.com/oaktree-scm/server/blob/main/crates/oaktree-testing/tests/stores.rs) runs the object store, the records and the log of a shard on it. Six threads write while the disk fails, fills up or loses power, or the program is killed. After each of 60 rounds, what was confirmed must still be there.
+- [`workspaces.rs`](https://github.com/oaktree-scm/server/blob/main/crates/oaktree-testing/tests/workspaces.rs) cuts `oak` off in the middle of commits, switches, merges, stashes, undos and more. The next command must find everything as before or as after, and `status` must tell the truth about every file.
+- [`disks.rs`](https://github.com/oaktree-scm/server/blob/main/crates/oaktree-server/tests/disks.rs) does the same with whole servers, alone and three in a cluster.
 
 Each run picks a new seed and prints it. `OAK_TEST_SEED` repeats the choices of a run, though not its exact timing.
 
 ## Against a simple model
 
-[`model.rs`](../crates/oaktree-server/tests/model.rs) lets five people do 1,500 random things over HTTP: change files, land late, revert, branch, write issues, change who may do what, and rename, hide, archive, delete and bring back repositories. In between, the server restarts, cleans up with no waiting time, or is replaced by its own restored backup. A plain model in memory says what each answer must be, including who must be refused. Ten times during a run, every file, history, branch and issue must match it. The same work also goes through three nodes of a cluster while nodes leave and come back, and ends by restoring a backup of that cluster.
+[`model.rs`](https://github.com/oaktree-scm/server/blob/main/crates/oaktree-server/tests/model.rs) lets five people do 1,500 random things over HTTP: change files, land late, revert, branch, write issues, change who may do what, and rename, hide, archive, delete and bring back repositories. In between, the server restarts, cleans up with no waiting time, or is replaced by its own restored backup. A plain model in memory says what each answer must be, including who must be refused. Ten times during a run, every file, history, branch and issue must match it. The same work also goes through three nodes of a cluster while nodes leave and come back, and ends by restoring a backup of that cluster.
 
-[`folders.rs`](../crates/oaktree-cli/tests/walkthrough/folders.rs) does this for the `oak` command. Three people, one of them with files loaded on demand, change, rename and remove files with awkward names, links, programs, empty files and large binary files. They commit, sync, land and resolve conflicts. After each command, every byte in their folder must be what the model says, and in the end all folders must be the same.
+[`folders.rs`](../crates/oaktree-programs/tests/walkthrough/folders.rs) does this for the `oak` command. Three people, one of them with files loaded on demand, change, rename and remove files with awkward names, links, programs, empty files and large binary files. They commit, sync, land and resolve conflicts. After each command, every byte in their folder must be what the model says, and in the end all folders must be the same.
 
 Merging is checked for every combination: each mix of a file, another version, a link, a program, a folder and nothing at all on both sides, also after two earlier merges that disagreed. Either both changes are kept whole, or Oak asks.
 
 ## Against a real S3 server
 
-The ordinary tests use a small stand-in for S3. To use a real server, make a bucket called `contents` that the key `oak-test-key` with the secret `not a real secret` may use, and name the server:
+The ordinary tests use a small stand-in for S3. To use a real server, make a bucket called `contents` that the key `oak-test-key` with the secret `not a real secret` may use, and name the server, in the [server](https://github.com/oaktree-scm/server) repository:
 
 ```sh
 OAK_TEST_BUCKET=http://127.0.0.1:8333 \
@@ -35,7 +35,7 @@ One test stores contents in the bucket, reads them back after the server lost it
 
 ## Against a real certificate authority
 
-[Pebble](https://github.com/letsencrypt/pebble) is the authority that Let's Encrypt gives out for testing. The test starts it, gets a certificate from it, and keeps asking the server for more than one certificate lifetime while it is renewed:
+[Pebble](https://github.com/letsencrypt/pebble) is the authority that Let's Encrypt gives out for testing. The test starts it, gets a certificate from it, and keeps asking the server for more than one certificate lifetime while it is renewed. This one is in the server repository too:
 
 ```sh
 OAK_TEST_PEBBLE=/path/to/pebble \

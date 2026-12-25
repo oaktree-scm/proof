@@ -18,21 +18,14 @@ struct Server {
     process: Mutex<Option<Child>>,
 }
 
-fn server_binary() -> Any<PathBuf> {
-    let built = Command::new(env!("CARGO"))
-        .args(["build", "--quiet", "-p", "oaktree-server", "--bin", "oak-server"])
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .status()?;
-    if !built.success() {
-        return Err("could not build oak-server".into());
-    }
-    Ok(Path::new(env!("CARGO_BIN_EXE_oak")).with_file_name("oak-server"))
+fn server_binary() -> PathBuf {
+    PathBuf::from(env!("CARGO_BIN_EXE_oak-server"))
 }
 
 impl Server {
     fn new(dir: &Path) -> Any<Self> {
         let server = Self {
-            binary: server_binary()?,
+            binary: server_binary(),
             data: dir.join("server"),
             listen: free_address()?.to_string(),
             process: Mutex::new(None),

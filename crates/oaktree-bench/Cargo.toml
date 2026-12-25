@@ -15,12 +15,12 @@ workspace = true
 [dependencies]
 clap = { workspace = true }
 futures-util = { workspace = true }
-oaktree-client = { path = "../oaktree-client" }
-oaktree-crypto = { path = "../oaktree-crypto" }
-oaktree-guest = { path = "../oaktree-guest" }
-oaktree-protocol = { path = "../oaktree-protocol" }
-oaktree-storage = { path = "../oaktree-storage" }
-oaktree-testing = { path = "../oaktree-testing" }
+oaktree-client = { workspace = true }
+oaktree-crypto = { workspace = true }
+oaktree-guest = { workspace = true }
+oaktree-protocol = { workspace = true }
+oaktree-storage = { workspace = true }
+oaktree-testing = { workspace = true }
 rustix = { workspace = true, features = ["fs", "mount", "process", "system"] }
 serde = { workspace = true }
 serde_json = { workspace = true }

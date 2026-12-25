@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" role="img" aria-label="Oak: source control, reviews, pipelines and releases in one server">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b4d35"/><stop offset="1" stop-color="#0c2419"/></linearGradient></defs>
-<rect width="1280" height="360" rx="28" fill="url(#g)"/>
-<g transform="translate(76 34) scale(.57)"><g fill="none" stroke="#e9d8a6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M256 432V120"/><path d="M256 372C256 312 128 332 128 252"/><path d="M256 372C256 312 384 332 384 252"/><path d="M256 268C256 214 180 222 180 164"/><path d="M256 268C256 214 332 222 332 164"/></g><g fill="#94d2a2" stroke="#123524" stroke-width="10"><circle cx="256" cy="106" r="36"/><circle cx="180" cy="156" r="32"/><circle cx="332" cy="156" r="32"/><circle cx="128" cy="244" r="36"/><circle cx="384" cy="244" r="36"/></g><circle cx="256" cy="268" r="19" fill="#e9d8a6"/><circle cx="256" cy="372" r="19" fill="#e9d8a6"/></g>
-<g font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
-<text x="430" y="176" font-size="128" font-weight="700" fill="#f4ecd2" letter-spacing="-3">Oak</text>
-<text x="436" y="236" font-size="33" fill="#b7dcc1">Source control, reviews, pipelines and releases.</text>
-<text x="436" y="282" font-size="33" fill="#b7dcc1">One server. Built for people and agents.</text>
-</g></svg>

@@ -891,7 +891,8 @@ fn the_guide_topics_use_commands_that_exist() -> Any<()> {
         checked += oaktree_testing::scrape::check_commands("oak", binary, &String::from_utf8(shown.stdout)?)?;
     }
     assert!(checked >= 15, "only {checked} commands were checked");
-    let example = include_str!("../guide/pipelines.md");
+    let shown = Command::new(binary).args(["guide", "pipelines"]).output()?;
+    let example = String::from_utf8(shown.stdout)?;
     let example = example.split("```toml\n").nth(1).and_then(|rest| rest.split("```").next());
     let example = oaktree_api::pipeline_spec::ProjectFile::parse(example.ok_or("no example")?)?;
     assert_eq!(example.pipelines["check"].jobs.len(), 2);
