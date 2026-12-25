@@ -491,9 +491,9 @@
       "needs": "A clone has everything it needs, and says so when it was cut off",
       "state": "met",
       "tests": [
-        "oaktree-workspace::two_people_share_work_through_a_server",
-        "oaktree-workspace::a_clone_cut_off_halfway_can_be_finished",
-        "oaktree-workspace::a_broken_fetch_goes_on_where_it_stopped"
+        "oaktree-testing::two_people_share_work_through_a_server",
+        "oaktree-testing::a_clone_cut_off_halfway_can_be_finished",
+        "oaktree-testing::a_broken_fetch_goes_on_where_it_stopped"
       ]
     },
     {
@@ -519,7 +519,7 @@
       "state": "met",
       "tests": [
         "oaktree-cli::two_people_work_together_from_the_command_line",
-        "oaktree-workspace::work_that_landed_elsewhere_is_not_replayed"
+        "oaktree-testing::work_that_landed_elsewhere_is_not_replayed"
       ]
     },
     {
