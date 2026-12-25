@@ -1154,6 +1154,25 @@
       ]
     },
     {
+      "area": "Working copy",
+      "needs": "A deletion or a new name in a virtual checkout is called saved only when it is, also after the disk was full or failed to save",
+      "state": "met",
+      "tests": [
+        "oaktree-testing::a_full_or_failing_disk_costs_a_virtual_checkout_nothing_it_had"
+      ]
+    },
+    {
+      "area": "Working copy",
+      "needs": "A virtual checkout behaves like an ordinary folder, and says no without changing anything where it cannot",
+      "state": "met",
+      "tests": [
+        "oaktree-mount::a_file_open_for_reading_shows_what_others_write_to_it",
+        "oaktree-mount::it_refuses_and_allows_what_an_ordinary_folder_does",
+        "oaktree-mount::what_it_cannot_do_it_refuses_and_leaves_everything_as_it_was",
+        "oaktree-mount::a_file_that_cannot_be_fetched_is_never_shown_empty_or_changed_in_part"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",
