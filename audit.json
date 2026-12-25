@@ -981,6 +981,68 @@
       ]
     },
     {
+      "area": "Cluster",
+      "needs": "Servers that work together get and renew one certificate for all, whatever their clocks once said",
+      "state": "met",
+      "tests": [
+        "oaktree-server::servers_together_get_one_certificate_for_all",
+        "oaktree-server::a_server_gets_its_own_certificate_and_keeps_it"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "Invented methods, long texts and long notes cannot use up a server's memory",
+      "state": "met",
+      "tests": [
+        "oaktree-server::invented_methods_share_one_line",
+        "oaktree-platform::a_list_of_long_texts_comes_in_parts_and_misses_nothing",
+        "oaktree-platform::notes_about_an_image_come_in_small_pages"
+      ]
+    },
+    {
+      "area": "Pipelines",
+      "needs": "A repository that moves to another organization takes its jobs and secrets along, and one that was put away goes on where it stopped",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_moved_repository_takes_its_jobs_and_secrets_along",
+        "oaktree-platform::work_waits_while_a_repository_is_put_away_and_goes_on_afterwards",
+        "oaktree-platform::a_queue_goes_on_after_its_repository_was_put_away"
+      ]
+    },
+    {
+      "area": "Pipelines",
+      "needs": "A job can report however many files it read, and running everything again really does",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_job_that_reads_very_many_files_can_always_report",
+        "oaktree-platform::running_everything_again_really_does"
+      ]
+    },
+    {
+      "area": "Pipelines",
+      "needs": "Broken landings are still found and undone after the branch was moved back",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_branch_that_moved_back_is_still_looked_after"
+      ]
+    },
+    {
+      "area": "Artifacts",
+      "needs": "Image files are stored only for who may push them, and count towards what a repository may keep",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::only_what_may_be_kept_is_stored_and_all_of_it_counts"
+      ]
+    },
+    {
+      "area": "Working copy",
+      "needs": "A virtual checkout loses nothing when the power or its mount goes away during any command",
+      "state": "met",
+      "tests": [
+        "oaktree-testing::a_virtual_checkout_survives_kills_and_power_cuts_during_any_command"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",
