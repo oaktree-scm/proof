@@ -1043,6 +1043,35 @@
       ]
     },
     {
+      "area": "Server",
+      "needs": "Everyday work reads the same amount of records however much a repository or an organization already holds",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::everyday_work_costs_the_same_however_much_there_already_is",
+        "oaktree-platform::newer_work_replaces_only_its_own_waiting_runs",
+        "oaktree-platform::every_protected_branch_is_found_whatever_its_pattern",
+        "oaktree-platform::a_release_is_compared_with_the_last_one_of_the_same_part"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "Nobody can slow a repository down by taking very many leases",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::nobody_can_slow_a_repository_down_with_leases"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "Landings that arrive together are kept together, and one that cannot be kept takes no other down",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::landings_that_arrive_together_are_kept_together",
+        "oaktree-merge::one_landing_that_cannot_be_kept_does_not_take_the_others_down",
+        "oaktree-merge::a_branch_that_moves_meanwhile_is_tried_again_but_not_forever"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",
