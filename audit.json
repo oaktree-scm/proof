@@ -662,7 +662,7 @@
       "needs": "Signatures, fences, limits and conflict markers follow the rules of the branch",
       "state": "met",
       "tests": [
-        "oaktree-merge::a_signature_is_checked_whenever_there_is_one_and_demanded_when_required",
+        "oaktree-auth::authorship_cannot_be_borrowed",
         "oaktree-merge::a_fenced_folder_that_changed_must_be_seen_first",
         "oaktree-merge::a_stack_has_a_first_change_and_a_limit",
         "oaktree-merge::a_clash_is_shown_whole_with_the_line_endings_of_the_file"
@@ -1069,6 +1069,36 @@
         "oaktree-merge::landings_that_arrive_together_are_kept_together",
         "oaktree-merge::one_landing_that_cannot_be_kept_does_not_take_the_others_down",
         "oaktree-merge::a_branch_that_moves_meanwhile_is_tried_again_but_not_forever"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "A client proves its requests with a small key that is only useful for one token, only once per proof, and never travels unsealed",
+      "state": "met",
+      "tests": [
+        "oaktree-auth::a_quick_proof_counts_once_and_only_for_its_own_request",
+        "oaktree-auth::only_the_holder_of_the_key_gets_a_quick_proof_key",
+        "oaktree-auth::a_quick_proof_key_ends_with_its_token_and_with_the_servers_keys",
+        "oaktree-platform::a_proof_key_goes_only_to_whoever_the_token_belongs_to",
+        "oaktree-server::a_client_soon_proves_its_requests_quickly_and_keeps_doing_so"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "A landing takes a fixed number of writes, records and bytes, and what a server remembers of a record is never older than the store",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::a_landing_costs_no_more_than_it_has_to",
+        "oaktree-storage::a_known_record_is_always_what_the_store_holds",
+        "oaktree-storage::what_is_known_stays_within_its_room"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "A change that is altered, unsigned or signed by someone else does not land",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::only_changes_signed_by_their_author_land"
       ]
     },
     {
