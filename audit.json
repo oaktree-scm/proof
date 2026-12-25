@@ -721,6 +721,67 @@
       ]
     },
     {
+      "area": "Storage",
+      "needs": "Nothing is accepted, landed or stored that could not be read again",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::nothing_lands_that_could_not_be_read_again",
+        "oaktree-storage::a_change_is_only_kept_if_it_can_be_read_again",
+        "oaktree-merge::a_folder_with_too_many_names_is_refused_before_anything_is_kept",
+        "oaktree-core::every_file_that_is_accepted_can_be_read_again"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "Objects that are too large, or not what they claim to be, are refused however they arrive",
+      "state": "met",
+      "tests": [
+        "oaktree-storage::an_object_over_the_limit_is_refused_however_it_arrives"
+      ]
+    },
+    {
+      "area": "Working copy",
+      "needs": "Very large files are read and written piece by piece and come back whole",
+      "state": "met",
+      "tests": [
+        "oaktree-workspace::a_very_large_file_comes_back_whole_and_one_too_large_is_refused_at_once",
+        "oaktree-core::a_file_read_piece_by_piece_is_cut_like_one_held_whole"
+      ]
+    },
+    {
+      "area": "Secrets",
+      "needs": "A secret is found wherever it is in a very large file",
+      "state": "met",
+      "tests": [
+        "oaktree-auth::a_secret_is_found_wherever_it_is_in_a_very_large_file"
+      ]
+    },
+    {
+      "area": "Sign-in",
+      "needs": "A token from another service only counts with that service's own key and algorithm",
+      "state": "met",
+      "tests": [
+        "oaktree-crypto::a_token_from_another_service_is_only_taken_with_its_own_key_and_algorithm",
+        "oaktree-crypto::a_broken_or_weak_key_is_never_used"
+      ]
+    },
+    {
+      "area": "Sign-in",
+      "needs": "Two limits on a token together allow exactly what both allow",
+      "state": "met",
+      "tests": [
+        "oaktree-auth::two_limits_together_allow_exactly_what_both_allow"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "A crowd of addresses cannot make the server forget one it shut out",
+      "state": "met",
+      "tests": [
+        "oaktree-auth::a_crowd_cannot_make_the_server_forget_who_it_shut_out"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",
