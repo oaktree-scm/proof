@@ -145,9 +145,13 @@ fn on_disk(dir: &Path) -> Any<u64> {
     let mut total = 0;
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
-        total += match entry.file_type()?.is_dir() {
-            true => on_disk(&entry.path())?,
-            false => entry.metadata()?.blocks() * 512,
+        let size = match entry.file_type()?.is_dir() {
+            true => on_disk(&entry.path()),
+            false => entry.metadata().map(|file| file.blocks() * 512).map_err(Into::into),
+        };
+        total += match size {
+            Err(_) if !entry.path().exists() => 0,
+            size => size?,
         };
     }
     Ok(total)
