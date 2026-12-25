@@ -20,6 +20,8 @@ Each run picks a new seed and prints it. `OAK_TEST_SEED` repeats the choices of 
 
 [`folders.rs`](../crates/oaktree-cli/tests/walkthrough/folders.rs) does this for the `oak` command. Three people, one of them with files loaded on demand, change, rename and remove files with awkward names, links, programs, empty files and large binary files. They commit, sync, land and resolve conflicts. After each command, every byte in their folder must be what the model says, and in the end all folders must be the same.
 
+Merging is checked for every combination: each mix of a file, another version, a link, a program, a folder and nothing at all on both sides, also after two earlier merges that disagreed. Either both changes are kept whole, or Oak asks.
+
 ## Against a real S3 server
 
 The ordinary tests use a small stand-in for S3. To use a real server, make a bucket called `contents` that the key `oak-test-key` with the secret `not a real secret` may use, and name the server:

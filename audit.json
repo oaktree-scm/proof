@@ -641,6 +641,86 @@
       ]
     },
     {
+      "area": "Merging",
+      "needs": "A choice made in an earlier merge is never undone in silence, and long chains of crossing merges stay quick",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::a_merge_after_two_earlier_merges_never_undoes_a_choice_for_every_mix",
+        "oaktree-merge::lines_that_were_merged_into_each_other_again_and_again_still_merge_quickly"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "A file and a folder of the same name can be settled for either side, with everything in the folder",
+      "state": "met",
+      "tests": [
+        "oaktree-workspace::a_file_and_a_folder_of_the_same_name_can_be_settled_either_way"
+      ]
+    },
+    {
+      "area": "Merging",
+      "needs": "Signatures, fences, limits and conflict markers follow the rules of the branch",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::a_signature_is_checked_whenever_there_is_one_and_demanded_when_required",
+        "oaktree-merge::a_fenced_folder_that_changed_must_be_seen_first",
+        "oaktree-merge::a_stack_has_a_first_change_and_a_limit",
+        "oaktree-merge::a_clash_is_shown_whole_with_the_line_endings_of_the_file"
+      ]
+    },
+    {
+      "area": "Working copy",
+      "needs": "A stash or a revert that clashes loses nothing, and a dropped stash can come back",
+      "state": "met",
+      "tests": [
+        "oaktree-workspace::a_stash_that_clashes_is_kept_until_it_is_settled",
+        "oaktree-workspace::a_dropped_stash_can_be_brought_back",
+        "oaktree-workspace::a_revert_that_clashes_can_be_settled_or_given_up"
+      ]
+    },
+    {
+      "area": "Working copy",
+      "needs": "The search for a breaking change always names the right one, in the fewest steps",
+      "state": "met",
+      "tests": [
+        "oaktree-merge::a_search_always_names_the_change_that_broke_things",
+        "oaktree-merge::a_very_long_history_is_searched_in_few_steps"
+      ]
+    },
+    {
+      "area": "Cluster",
+      "needs": "A node that needs a whole copy gets it even if the transfer breaks, and leaves no partial copies behind",
+      "state": "met",
+      "tests": [
+        "oaktree-cluster::a_node_that_fell_far_behind_gets_a_whole_copy_even_through_trouble"
+      ]
+    },
+    {
+      "area": "Secrets",
+      "needs": "Real keys and tokens stop a landing, mentions of them do not, and examples can be allowed by name",
+      "state": "met",
+      "tests": [
+        "oaktree-auth::real_secrets_are_found_and_mentions_of_them_are_not"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "Moving, copying and handing over on the server never overwrite a file, lose one, or pass a limit",
+      "state": "met",
+      "tests": [
+        "oaktree-platform::moving_and_copying_on_the_server_never_loses_a_file",
+        "oaktree-platform::a_repository_only_moves_where_its_rules_and_the_limits_still_hold"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "A layer of a container image is shared only with those who can read where it came from",
+      "state": "met",
+      "tests": [
+        "oaktree-server::a_layer_is_shared_only_by_those_who_can_read_it"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",
