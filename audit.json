@@ -1000,7 +1000,7 @@
       ]
     },
     {
-      "area": "Pipelines",
+      "area": "Testing",
       "needs": "A repository that moves to another organization takes its jobs and secrets along, and one that was put away goes on where it stopped",
       "state": "met",
       "tests": [
@@ -1010,7 +1010,7 @@
       ]
     },
     {
-      "area": "Pipelines",
+      "area": "Testing",
       "needs": "A job can report however many files it read, and running everything again really does",
       "state": "met",
       "tests": [
@@ -1019,7 +1019,7 @@
       ]
     },
     {
-      "area": "Pipelines",
+      "area": "Testing",
       "needs": "Broken landings are still found and undone after the branch was moved back",
       "state": "met",
       "tests": [
@@ -1027,7 +1027,7 @@
       ]
     },
     {
-      "area": "Artifacts",
+      "area": "Storage",
       "needs": "Image files are stored only for who may push them, and count towards what a repository may keep",
       "state": "met",
       "tests": [
