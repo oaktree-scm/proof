@@ -1102,6 +1102,15 @@
       ]
     },
     {
+      "area": "Storage",
+      "needs": "A server that lost power is back without reading its whole database first",
+      "state": "met",
+      "tests": [
+        "oaktree-cluster::a_shard_that_lost_power_reopens_without_a_walk_and_holds_all_it_flushed",
+        "oaktree-storage::a_large_store_that_lost_power_reopens_whole_without_a_walk"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",
