@@ -592,7 +592,7 @@
       "state": "met",
       "tests": [
         "oaktree-cli::every_command_has_a_schema",
-        "oaktree-platform::every_operation_in_the_source_is_registered_once",
+        "oaktree-api::every_operation_in_the_source_is_registered_once",
         "oaktree-cli::commands_are_found_by_what_they_do"
       ]
     },
