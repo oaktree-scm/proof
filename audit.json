@@ -1173,6 +1173,46 @@
       ]
     },
     {
+      "area": "Access",
+      "needs": "Nodes, servers and clients refuse older or classical connections, and a node talks only to who holds the key of its cluster",
+      "state": "met",
+      "tests": [
+        "oaktree-cluster::a_node_talks_only_to_who_holds_the_key_of_its_cluster",
+        "oaktree-server::nodes_of_a_cluster_link_only_with_post_quantum_keys",
+        "oaktree-server::a_client_never_settles_for_an_older_connection"
+      ]
+    },
+    {
+      "area": "Real world",
+      "needs": "A runner says why it cannot work safely, keeps its key to itself, finishes its job when told to stop, and ends what a crashed one left",
+      "state": "met",
+      "tests": [
+        "oaktree-runner::a_runner_that_cannot_work_safely_says_why_and_stops",
+        "oaktree-runner::a_runner_s_key_is_made_once_and_only_its_owner_may_read_it",
+        "oaktree-runner::a_runner_told_to_stop_finishes_its_job_unless_it_is_told_twice",
+        "oaktree-runner::a_runner_ends_what_a_crashed_one_left_running"
+      ]
+    },
+    {
+      "area": "Storage",
+      "needs": "A bucket that cannot be used stops the server from starting, a damaged object in it is never given out, and old backups leave it safely",
+      "state": "met",
+      "tests": [
+        "oaktree-server::a_server_does_not_start_on_a_bucket_it_cannot_use",
+        "oaktree-server::a_damaged_object_in_a_bucket_is_never_given_out",
+        "oaktree-server::old_backups_leave_a_bucket_without_what_the_others_need"
+      ]
+    },
+    {
+      "area": "Server",
+      "needs": "A server cut off from the others says so in time, and only the one that makes backups tells what they lack",
+      "state": "met",
+      "tests": [
+        "oaktree-server::a_server_cut_off_from_the_others_says_so_before_a_scrape_gives_up",
+        "oaktree-server::only_the_server_that_makes_backups_tells_what_they_lack"
+      ]
+    },
+    {
       "area": "Proof",
       "needs": "A release can be built again byte for byte, lists its parts, and shows any change to it",
       "state": "met",
