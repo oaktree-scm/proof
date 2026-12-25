@@ -10,6 +10,8 @@ use std::path::PathBuf;
 const FILES_IN_A_CHANGE: usize = 3;
 const LINES_IN_A_FILE: usize = 40;
 const READY_AT_ONCE: usize = 25;
+pub const NO_ONE_IS_SLOWED_DOWN: &str =
+    "[limits]\nrequests_per_second = 1_000_000\nburst = 1_000_000\n";
 
 pub struct Programs {
     pub server: PathBuf,

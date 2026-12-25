@@ -21,7 +21,7 @@ oaktree-guest = { path = "../oaktree-guest" }
 oaktree-protocol = { path = "../oaktree-protocol" }
 oaktree-storage = { path = "../oaktree-storage" }
 oaktree-testing = { path = "../oaktree-testing" }
-rustix = { workspace = true, features = ["fs", "mount", "system"] }
+rustix = { workspace = true, features = ["fs", "mount", "process", "system"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }

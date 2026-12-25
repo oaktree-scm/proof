@@ -244,7 +244,7 @@ pub async fn soak(programs: &Programs, minutes: usize) -> Any<Findings> {
         ..Shape::default()
     };
     let world = World::open(programs, &shape, 6).await?;
-    let writing = Writing::start(&world, 24, Duration::from_millis(100)).await?;
+    let writing = Writing::start(&world, 24, Duration::from_millis(40)).await?;
     let steady = &world.servers.nodes[STEADY];
     let process = steady.id().ok_or("a server is not running")?;
     let (started, whole) = (Instant::now(), Duration::from_secs(60 * u64::try_from(minutes)?));

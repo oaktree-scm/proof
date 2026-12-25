@@ -1,0 +1,247 @@
+use crate::load::{Lane, flat_out};
+use crate::machine::{Effort, Watch, memory_mb};
+use crate::report::Findings;
+use crate::world::{NO_ONE_IS_SLOWED_DOWN, Programs, World, text};
+use oaktree_crypto::ObjectId;
+use oaktree_testing::processes::{Process, Shape};
+use oaktree_testing::{Any, Bench, Person};
+use serde_json::{Value, json};
+use std::fs;
+use std::os::unix::fs::MetadataExt;
+use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+const PEOPLE: usize = 60;
+const REPOS: usize = 300;
+const PARTS: usize = 6;
+const FILES: usize = 400;
+
+#[derive(Default)]
+struct Accepted {
+    tip: Option<ObjectId>,
+    changes: u64,
+    issues: u64,
+}
+
+struct Worker {
+    who: Person,
+    repo: String,
+    number: usize,
+    bench: Bench,
+    turn: usize,
+    last: (String, String),
+    accepted: Arc<Mutex<Accepted>>,
+    done: Arc<AtomicU64>,
+}
+
+fn same(what: &str, found: &Value, expected: &Value) -> Any<()> {
+    if found == expected {
+        return Ok(());
+    }
+    Err(format!("{what}: expected {expected}, found {found}").into())
+}
+
+impl Worker {
+    fn at(&self, more: Value) -> Value {
+        let mut all = json!({ "org": self.who.name, "repo": self.repo });
+        if let (Value::Object(all), Value::Object(more)) = (&mut all, more) {
+            all.extend(more);
+        }
+        all
+    }
+
+    fn accept(&self, change: impl FnOnce(&mut Accepted)) {
+        change(&mut self.accepted.lock().unwrap_or_else(PoisonError::into_inner));
+    }
+
+    fn tip(&self) -> Option<ObjectId> {
+        self.accepted.lock().unwrap_or_else(PoisonError::into_inner).tip
+    }
+
+    async fn land(&mut self) -> Any<()> {
+        let place = self.turn * 7 + self.number;
+        let files = [0, 1, 2].map(|part| {
+            let file = (place + part * 131) % FILES;
+            (format!("src/part{}/file{file}.rs", file % 23), text(self.turn << 20 | self.number << 4 | part))
+        });
+        let changed = files.each_ref().map(|(path, text)| (path.as_str(), Some(text.as_bytes())));
+        let made = self.bench.change(&self.who.name, &self.who.key, self.tip(), &changed, "Change some files")?;
+        let change = made.id;
+        let landed = self.who.land(&self.who.name, &self.repo, made).await?;
+        if landed != change {
+            return Err(format!("{change} landed as {landed}").into());
+        }
+        self.accept(|accepted| {
+            accepted.tip = Some(change);
+            accepted.changes += 1;
+        });
+        [self.last, _, _] = files;
+        Ok(())
+    }
+
+    async fn read_back(&self) -> Any<()> {
+        let (path, text) = &self.last;
+        let found = self.who.ask("file.read", self.at(json!({ "revision": "main", "path": path }))).await?;
+        same(path, &found["text"], &json!(text))
+    }
+
+    async fn look_at_history(&self) -> Any<()> {
+        let found = self.who.ask("change.log", self.at(json!({ "revision": "main", "limit": 5 }))).await?;
+        same("the newest change", &found["items"][0]["id"], &json!(self.tip()))
+    }
+
+    async fn write_an_issue(&self) -> Any<()> {
+        let title = format!("Look at turn {}", self.turn);
+        let made = self.who.ask("issue.create", self.at(json!({ "title": title }))).await?;
+        self.accept(|accepted| accepted.issues += 1);
+        let found = self.who.ask("issue.get", self.at(json!({ "number": made["number"] }))).await?;
+        same("the title of an issue", &found["title"], &json!(title))
+    }
+}
+
+impl Lane for Worker {
+    async fn step(&mut self) -> Any<()> {
+        self.turn += 1;
+        match self.turn % 8 {
+            1..=4 => self.land().await?,
+            5 | 6 => self.read_back().await?,
+            7 => self.look_at_history().await?,
+            _ => self.write_an_issue().await?,
+        }
+        self.done.fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    }
+}
+
+struct Part {
+    each: f64,
+    memory: f64,
+    said: String,
+}
+
+async fn watch_part(world: &World, done: &AtomicU64, time: Duration) -> Any<Part> {
+    let servers: Vec<u32> = world.servers.nodes.iter().filter_map(Process::id).collect();
+    let before = done.load(Ordering::Relaxed);
+    let (effort, watch) = (Effort::start(servers.iter().copied())?, Watch::start());
+    tokio::time::sleep(time).await;
+    let (spent, usage) = (effort.stop()?, watch.stop());
+    let steps = (done.load(Ordering::Relaxed) - before).max(1) as f64;
+    let memory = servers.iter().copied().map(memory_mb).sum();
+    let each = spent.instructions / 1e6 / steps;
+    let said = format!(
+        "{:.0} steps a second, {each:.1} million instructions each, {memory:.0} MB of memory; {}",
+        steps / time.as_secs_f64(),
+        usage.describe()
+    );
+    Ok(Part { each, memory, said })
+}
+
+fn on_disk(dir: &Path) -> Any<u64> {
+    let mut total = 0;
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        total += match entry.file_type()?.is_dir() {
+            true => on_disk(&entry.path())?,
+            false => entry.metadata()?.blocks() * 512,
+        };
+    }
+    Ok(total)
+}
+
+async fn is_whole(node: &Process, person: &Person, repo: &str, accepted: &Accepted) -> Any<()> {
+    let who = node.person(&person.name, &person.key)?;
+    let at = |more: &str| json!({ "org": person.name, "repo": repo, more: 1 });
+    let tip = json!({ "org": person.name, "repo": repo, "revision": "main" });
+    same("the branch", &who.ask("ref.get", tip.clone()).await?, &json!(accepted.tip))?;
+    let change = who.ask("change.get", tip).await?;
+    same("the length of the history", &change["depth"], &json!(accepted.changes - 1))?;
+    let newest = who.ask("issue.list", at("limit")).await?;
+    same("the newest issue", &newest["items"][0]["number"], &json!(accepted.issues))
+}
+
+pub async fn thrash(programs: &Programs, minutes: usize) -> Any<Findings> {
+    let shape = Shape {
+        nodes: 3,
+        shards: 16,
+        settings: NO_ONE_IS_SLOWED_DOWN,
+        ..Shape::default()
+    };
+    let world = World::open(programs, &shape, PEOPLE).await?;
+    let done = Arc::new(AtomicU64::new(0));
+    let (mut workers, mut repos) = (Vec::new(), Vec::new());
+    for number in 0..REPOS {
+        let person = &world.people[number % PEOPLE];
+        let node = &world.servers.nodes[number % world.servers.nodes.len()];
+        let accepted = Arc::<Mutex<Accepted>>::default();
+        let worker = Worker {
+            who: node.person(&person.name, &person.key)?,
+            repo: format!("busy{number}"),
+            number,
+            bench: Bench::default(),
+            turn: 0,
+            last: Default::default(),
+            accepted: Arc::clone(&accepted),
+            done: Arc::clone(&done),
+        };
+        worker.who.ask("repo.create", json!({ "org": person.name, "name": worker.repo })).await?;
+        repos.push((person, worker.repo.clone(), accepted));
+        workers.push(worker);
+    }
+    let whole = Duration::from_secs(60 * u64::try_from(minutes)?);
+    let working = tokio::spawn(flat_out(workers, whole + Duration::from_secs(5)));
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let mut parts = Vec::new();
+    for _ in 0..PARTS {
+        parts.push(watch_part(&world, &done, whole / u32::try_from(PARTS)?).await?);
+    }
+    let mut outcome = working.await??;
+
+    for node in &world.servers.nodes {
+        node.kill()?;
+    }
+    for node in &world.servers.nodes {
+        node.start()?;
+    }
+    for node in &world.servers.nodes {
+        node.is_ready().await?;
+    }
+    let mut found = Findings::default();
+    let (mut lost, mut changes, mut issues) = (0, 0, 0);
+    for (person, repo, accepted) in &repos {
+        let accepted = std::mem::take(&mut *accepted.lock().unwrap_or_else(PoisonError::into_inner));
+        changes += accepted.changes;
+        issues += accepted.issues;
+        for node in &world.servers.nodes {
+            if let Err(error) = is_whole(node, person, repo, &accepted).await {
+                lost += 1;
+                if lost < 5 {
+                    found.note(format!("{}/{repo}: {error}", person.name));
+                }
+            }
+        }
+    }
+    let kept: u64 = world.servers.nodes.iter().map(|node| on_disk(&node.dir)).sum::<Any<u64>>()?;
+    let (first, last) = (parts.first().ok_or("no parts")?, parts.last().ok_or("no parts")?);
+    found.set("lost", f64::from(lost));
+    found.set("failed", outcome.failed as f64);
+    found.set("costlier", last.each / first.each);
+    found.set("memory_growth", last.memory / first.memory);
+    found.set("disk_kb", kept as f64 / 1024.0 / (changes + issues).max(1) as f64);
+    found.note(format!(
+        "{changes} landings of 3 files and {issues} issues in {REPOS} repositories, with every \
+         answer checked; then all servers were killed at once, and after they came back each \
+         repository was checked on each of them",
+    ));
+    found.note(format!(
+        "half of the steps took under {:.1} ms and 99 of 100 under {:.0} ms",
+        outcome.at_ms(0.5),
+        outcome.at_ms(0.99)
+    ));
+    for (number, part) in parts.iter().enumerate() {
+        found.note(format!("part {}: {}", number + 1, part.said));
+    }
+    found.errors(&outcome);
+    Ok(found)
+}

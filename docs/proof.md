@@ -59,10 +59,12 @@ target/release/oak-bench power-loss far-apart lost-leader
 | `power-loss` | Cuts the power of a virtual machine twenty times while the server in it is busy, on ext4 and xfs, and looks for every accepted write | `/dev/kvm`, Firecracker, the guest kernel and `mkfs.xfs` |
 | `far-apart` | Puts 15 ms and some packet loss between three servers, then cuts each one off in turn | User namespaces and `tc` |
 | `lost-leader` | Kills and freezes servers under load | |
+| `peak` | Lands and reads as fast as the machine can, and counts the processor instructions of one landing and one read | `perf` |
 | `crowded` | Fills one repository with 40,000 landings, reviews, issues and branches and compares it with an empty one | |
 | `shards` | Compares 1, 3 and 6 shards on servers that each get half a processor core | A systemd user session |
 | `hostile` | Sends thousands of bad requests a second while others work | |
-| `soak` | Mixes all of it for an hour | |
+| `thrash` | Lands, reads and writes issues in 300 repositories as fast as the machine can for an hour, checks every answer, kills all servers at once, and compares the cost of a step at the end with the start | `perf` |
+| `soak` | Kills, freezes, stops and damages servers for an hour while others write | |
 
 ## What is not shown
 

@@ -39,7 +39,9 @@ impl Place {
         let path = format!("d{}/f{number}.rs", number % FOLDERS);
         let text = text(number);
         let files: [(&str, Option<&[u8]>); 1] = [(&path, Some(text.as_bytes()))];
-        Bench::default().change(&self.who.name, &self.who.key, Some(self.first), &files, "Add a file")
+        let bench = Bench::default();
+        bench.know(self.first, 0);
+        bench.change(&self.who.name, &self.who.key, Some(self.first), &files, "Add a file")
     }
 
     async fn land(&self, number: usize) -> Any<()> {

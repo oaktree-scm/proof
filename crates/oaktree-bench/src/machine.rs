@@ -1,4 +1,7 @@
+use oaktree_testing::Any;
+use rustix::process::{Pid, Signal, kill_process};
 use std::fs;
+use std::process::{Child, Command, Stdio};
 use std::time::Instant;
 
 const SECTOR: f64 = 512.0;
@@ -174,6 +177,56 @@ pub fn describe() -> String {
     )
 }
 
+fn cpu_seconds(process: u32) -> f64 {
+    const TICKS_PER_SECOND: f64 = 100.0;
+    let stat = read(&format!("/proc/{process}/stat"));
+    let after_name = stat.rsplit(')').next().unwrap_or_default();
+    let used = |place: usize| after_name.split_whitespace().nth(place).and_then(|word| word.parse::<f64>().ok());
+    (used(11).unwrap_or(0.0) + used(12).unwrap_or(0.0)) / TICKS_PER_SECOND
+}
+
+pub struct Effort {
+    counter: Child,
+    processes: Vec<u32>,
+    cpu: f64,
+}
+
+pub struct Spent {
+    pub instructions: f64,
+    pub cpu_seconds: f64,
+}
+
+fn counted(said: &str) -> Option<f64> {
+    let each = said.lines().filter_map(|line| line.split(',').next()?.parse::<f64>().ok());
+    each.reduce(|all, one| all + one)
+}
+
+impl Effort {
+    pub fn start(processes: impl IntoIterator<Item = u32>) -> Any<Self> {
+        let processes: Vec<u32> = processes.into_iter().collect();
+        let list: Vec<String> = processes.iter().map(u32::to_string).collect();
+        let counter = Command::new("perf")
+            .args(["stat", "-e", "instructions:u", "-x", ",", "--log-fd", "1", "-p", &list.join(",")])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|error| format!("this needs the program 'perf': {error}"))?;
+        let cpu = processes.iter().copied().map(cpu_seconds).sum();
+        Ok(Self { counter, processes, cpu })
+    }
+
+    pub fn stop(self) -> Any<Spent> {
+        let cpu = self.processes.iter().copied().map(cpu_seconds).sum::<f64>() - self.cpu;
+        let counter = Pid::from_raw(i32::try_from(self.counter.id())?).ok_or("no counter")?;
+        kill_process(counter, Signal::INT)?;
+        let said = String::from_utf8(self.counter.wait_with_output()?.stdout)?;
+        Ok(Spent {
+            instructions: counted(&said).ok_or("'perf' may not count instructions here")?,
+            cpu_seconds: cpu,
+        })
+    }
+}
+
 pub fn memory_mb(process: u32) -> f64 {
     let status = read(&format!("/proc/{process}/status"));
     let line = status.lines().find(|line| line.starts_with("VmRSS"));
@@ -183,6 +236,15 @@ pub fn memory_mb(process: u32) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn both_kinds_of_processor_are_counted_together() {
+        let both = "120,,cpu_atom/instructions/u,9,40.00,,\n30,,cpu_core/instructions/u,9,60.00,,\n";
+        assert_eq!(counted(both), Some(150.0));
+        let one = "<not counted>,,cpu_atom/instructions/u,0,0.00,,\n30,,cpu_core/instructions/u,9,60.00,,\n";
+        assert_eq!(counted(one), Some(30.0));
+        assert_eq!(counted("<not supported>,,instructions:u,0,100.00,,\n"), None);
+    }
 
     #[test]
     fn only_the_processors_that_may_be_used_are_counted() {
