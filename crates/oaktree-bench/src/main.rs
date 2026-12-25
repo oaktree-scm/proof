@@ -1,4 +1,5 @@
 mod cloning;
+mod crowded;
 mod distance;
 mod landing;
 mod load;
@@ -24,6 +25,7 @@ enum Scenario {
     LostLeader,
     Clone,
     Checkout,
+    Crowded,
     Shards,
     FarApart,
     PowerLoss,
@@ -54,6 +56,7 @@ async fn measure(scenario: Scenario, programs: &Programs, cli: &Cli) -> Any<Find
         Scenario::LostLeader => trouble::lost_leader(programs, seconds).await,
         Scenario::Clone => cloning::clone(programs).await,
         Scenario::Checkout => cloning::checkout(programs).await,
+        Scenario::Crowded => crowded::crowded(programs).await,
         Scenario::Shards => landing::shards(programs, seconds).await,
         Scenario::FarApart => distance::far_apart(programs, seconds).await,
         Scenario::PowerLoss => power::power_loss(programs, &cli.kernel),
@@ -84,7 +87,9 @@ async fn run(cli: &Cli) -> Any<Overall> {
         println!("{}", value.get_name());
         let findings = measure(scenario, &programs, cli).await?;
         let how = match scenario {
-            Scenario::Clone | Scenario::Checkout | Scenario::PowerLoss => String::new(),
+            Scenario::Clone | Scenario::Checkout | Scenario::Crowded | Scenario::PowerLoss => {
+                String::new()
+            }
             Scenario::Soak => format!(" for {} minutes", cli.minutes),
             _ => format!(" with {} seconds of load", cli.seconds),
         };

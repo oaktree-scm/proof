@@ -21,6 +21,10 @@ virtual_clone_s = { most = 2, meaning = "Virtual checkout of 50,000 files" }
 status_ms = { most = 500, meaning = "Status in that checkout after editing one file" }
 commit_ms = { most = 1000, meaning = "Commit of that file" }
 
+[crowded]
+landing = { most = 1.5, meaning = "Upload and land in a repository that holds 40,000 more things, compared with an empty one" }
+anything_else = { most = 1.5, meaning = "The slowest of looking around and opening a review there, compared in the same way" }
+
 [shards]
 three_share = { least = 0.8, meaning = "Throughput of 3 shards on 9 servers compared with 3 times one shard on 3 servers" }
 six_share = { least = 0.8, meaning = "Throughput of 6 shards on 18 servers compared with 2 times 3 shards on 9 servers" }
