@@ -11,7 +11,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const PEOPLE: usize = 60;
 const REPOS: usize = 300;
@@ -153,6 +153,18 @@ fn on_disk(dir: &Path) -> Any<u64> {
     Ok(total)
 }
 
+async fn count(who: &Person, operation: &str, mut page: Value) -> Any<usize> {
+    let mut length = 0;
+    loop {
+        let found = who.ask(operation, page.clone()).await?;
+        length += found["items"].as_array().map_or(0, Vec::len);
+        if found["next"].is_null() {
+            return Ok(length);
+        }
+        page["after"] = found["next"].clone();
+    }
+}
+
 async fn is_whole(node: &Process, person: &Person, repo: &str, accepted: &Accepted) -> Any<()> {
     let who = node.person(&person.name, &person.key)?;
     let main = json!({ "org": person.name, "repo": repo, "revision": "main" });
@@ -165,19 +177,11 @@ async fn is_whole(node: &Process, person: &Person, repo: &str, accepted: &Accept
     let (path, text) = &accepted.last;
     let file = who.ask("file.read", with("path", json!(path))).await?;
     same(path, &file["text"], &json!(text))?;
-    let (mut length, mut page) = (0, with("limit", json!(1000)));
-    loop {
-        let found = who.ask("change.log", page.clone()).await?;
-        length += found["items"].as_array().map_or(0, Vec::len);
-        if found["next"].is_null() {
-            break;
-        }
-        page["after"] = found["next"].clone();
-    }
+    let length = count(&who, "change.log", with("limit", json!(1000))).await?;
     same("the length of the history", &json!(length), &json!(accepted.changes))?;
-    let newest = json!({ "org": person.name, "repo": repo, "limit": 1 });
-    let newest = who.ask("issue.list", newest).await?;
-    same("the newest issue", &newest["items"][0]["number"], &json!(accepted.issues))
+    let all = json!({ "org": person.name, "repo": repo, "limit": 1000 });
+    let issues = count(&who, "issue.list", all).await?;
+    same("the number of issues", &json!(issues), &json!(accepted.issues))
 }
 
 pub async fn thrash(programs: &Programs, minutes: usize) -> Any<Findings> {
@@ -220,12 +224,14 @@ pub async fn thrash(programs: &Programs, minutes: usize) -> Any<Findings> {
     for node in &world.servers.nodes {
         node.kill()?;
     }
+    let killed = Instant::now();
     for node in &world.servers.nodes {
         node.start()?;
     }
     for node in &world.servers.nodes {
         node.is_ready().await?;
     }
+    let away = killed.elapsed();
     let mut found = Findings::default();
     let (mut lost, mut changes, mut issues) = (0, 0, 0);
     for (person, repo, accepted) in &repos {
@@ -245,6 +251,7 @@ pub async fn thrash(programs: &Programs, minutes: usize) -> Any<Findings> {
     let (first, last) = (parts.first().ok_or("no parts")?, parts.last().ok_or("no parts")?);
     found.set("lost", f64::from(lost));
     found.set("failed", outcome.failed as f64);
+    found.set("restart_s", away.as_secs_f64());
     found.set("costlier", last.each / first.each);
     found.set("memory_growth", last.memory / first.memory);
     found.set("disk_kb", kept as f64 / 1024.0 / (changes + issues).max(1) as f64);

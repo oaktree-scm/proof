@@ -62,3 +62,4 @@ failed = { most = 0, meaning = "Steps that failed or got a wrong answer" }
 costlier = { most = 1.3, meaning = "Processor instructions for one step at the end compared with the start" }
 memory_growth = { most = 1.5, meaning = "Memory at the end compared with after a sixth of the time" }
 disk_kb = { most = 100, meaning = "KB kept on all three servers together for each landing or issue" }
+restart_s = { most = 15, meaning = "Seconds until all three servers answer again after they were killed at once" }

@@ -2,7 +2,11 @@ use oaktree_testing::Any;
 use rustix::process::{Pid, Signal, kill_process};
 use std::fs;
 use std::process::{Child, Command, Stdio};
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+const KINDS_OF_PROCESSOR: [&str; 2] = ["cpu_core", "cpu_atom"];
+const ATTEMPTS_TO_COUNT: u32 = 5;
+const TIME_TO_ATTACH: Duration = Duration::from_millis(200);
 
 const SECTOR: f64 = 512.0;
 
@@ -186,7 +190,7 @@ fn cpu_seconds(process: u32) -> f64 {
 }
 
 pub struct Effort {
-    counter: Child,
+    counters: Vec<Child>,
     processes: Vec<u32>,
     cpu: f64,
 }
@@ -201,27 +205,60 @@ fn counted(said: &str) -> Option<f64> {
     each.reduce(|all, one| all + one)
 }
 
+fn failure(counter: Child, status: &str) -> Any<String> {
+    let said = String::from_utf8(counter.wait_with_output()?.stderr)?;
+    Ok(format!("'perf' did not count instructions ({status}): {}", said.trim()))
+}
+
+fn events() -> Vec<String> {
+    let known = KINDS_OF_PROCESSOR.iter().filter(|kind| {
+        fs::exists(format!("/sys/bus/event_source/devices/{kind}")).unwrap_or(false)
+    });
+    let each: Vec<String> = known.map(|kind| format!("{kind}/instructions/u")).collect();
+    if each.is_empty() { vec!["instructions:u".to_string()] } else { each }
+}
+
+fn counting(event: &str, processes: &str) -> Any<Child> {
+    let mut last = String::new();
+    for _ in 0..ATTEMPTS_TO_COUNT {
+        let mut counter = Command::new("perf")
+            .args(["stat", "-e", event, "-x", ",", "--log-fd", "1", "-p", processes])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|error| format!("this needs the program 'perf': {error}"))?;
+        std::thread::sleep(TIME_TO_ATTACH);
+        match counter.try_wait()? {
+            None => return Ok(counter),
+            Some(status) => last = failure(counter, &status.to_string())?,
+        }
+    }
+    Err(last.into())
+}
+
 impl Effort {
     pub fn start(processes: impl IntoIterator<Item = u32>) -> Any<Self> {
         let processes: Vec<u32> = processes.into_iter().collect();
         let list: Vec<String> = processes.iter().map(u32::to_string).collect();
-        let counter = Command::new("perf")
-            .args(["stat", "-e", "instructions:u", "-x", ",", "--log-fd", "1", "-p", &list.join(",")])
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|error| format!("this needs the program 'perf': {error}"))?;
+        let list = list.join(",");
+        let counters = events().iter().map(|event| counting(event, &list)).collect::<Any<_>>()?;
         let cpu = processes.iter().copied().map(cpu_seconds).sum();
-        Ok(Self { counter, processes, cpu })
+        Ok(Self { counters, processes, cpu })
     }
 
     pub fn stop(self) -> Any<Spent> {
         let cpu = self.processes.iter().copied().map(cpu_seconds).sum::<f64>() - self.cpu;
-        let counter = Pid::from_raw(i32::try_from(self.counter.id())?).ok_or("no counter")?;
-        kill_process(counter, Signal::INT)?;
-        let said = String::from_utf8(self.counter.wait_with_output()?.stdout)?;
+        let (mut said, mut wrong) = (String::new(), String::new());
+        for counter in self.counters {
+            let process = Pid::from_raw(i32::try_from(counter.id())?).ok_or("no counter")?;
+            kill_process(process, Signal::INT)?;
+            let output = counter.wait_with_output()?;
+            said.push_str(&String::from_utf8(output.stdout)?);
+            wrong.push_str(&String::from_utf8(output.stderr)?);
+        }
+        let missing = || format!("'perf' did not count instructions: {} {}", said.trim(), wrong.trim());
         Ok(Spent {
-            instructions: counted(&said).ok_or("'perf' may not count instructions here")?,
+            instructions: counted(&said).ok_or_else(missing)?,
             cpu_seconds: cpu,
         })
     }
