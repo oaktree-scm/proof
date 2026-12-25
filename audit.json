@@ -352,7 +352,7 @@
       "needs": "A name with several addresses is reached over every transport",
       "state": "met",
       "tests": [
-        "oaktree-client::a_silent_address_does_not_hold_up_the_next",
+        "oaktree-dial::a_silent_address_does_not_hold_up_the_next",
         "oaktree-server::files_travel_over_http3"
       ]
     },
