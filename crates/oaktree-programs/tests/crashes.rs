@@ -235,6 +235,40 @@ fn killing_a_switch_or_the_mount_of_a_virtual_checkout_never_leaves_a_mixture() 
     kill_switches(&desk.0, &kept, true)
 }
 
+#[test]
+fn a_virtual_checkout_comes_back_at_once_after_its_mount_was_killed() -> Any<()> {
+    const ROUNDS: usize = 60;
+    let dir = tempfile::tempdir()?;
+    let server = Server::new(dir.path())?;
+    let first = Desk::new(dir.path())?;
+    first.sign_up(&server)?;
+    let desk = Mounted(Desk {
+        home: first.home.clone(),
+        root: dir.path().join("lazy"),
+    });
+    let into = desk.0.root.display().to_string();
+    first.fine(&["clone", "ana/app", &into, "--virtual"])?;
+    let stop = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                while !stop.load(Ordering::Relaxed) {
+                    let _may_be_gone = fs::read_dir(&desk.0.root).map(Iterator::count);
+                }
+            });
+        }
+        let done = (0..ROUNDS).try_for_each(|round| -> Any<()> {
+            kill_mount(&desk.0.root)?;
+            let mounted = desk.0.command(&["mount", &into]).current_dir("/").output()?;
+            let said = String::from_utf8_lossy(&mounted.stderr);
+            assert!(mounted.status.success(), "round {round}: {said}");
+            Ok(())
+        });
+        stop.store(true, Ordering::Relaxed);
+        done
+    })
+}
+
 struct Mounted(Desk);
 
 impl Drop for Mounted {
@@ -301,7 +335,8 @@ fn kill_switches(desk: &Desk, kept: &Path, with_mount: bool) -> Any<()> {
         }
         if with_mount {
             let mut again = desk.command(&["mount", &desk.root.display().to_string()]);
-            assert!(again.current_dir("/").status()?.success());
+            let mounted = again.current_dir("/").output()?;
+            assert!(mounted.status.success(), "{}", String::from_utf8_lossy(&mounted.stderr));
         }
         let status = desk.fine(&["status"])?;
         assert!(status.contains("nothing to commit"), "{status}");
