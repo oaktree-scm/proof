@@ -100,6 +100,13 @@ fn address(package: &Package) -> String {
     format!("pkg:cargo/{}@{}", package.name, package.version)
 }
 
+fn pinned_commit(source: &str) -> Option<String> {
+    let (place, commit) = source.strip_prefix("git+")?.split_once('#')?;
+    let is_whole = commit.len() == 40 && commit.bytes().all(|byte| byte.is_ascii_hexdigit());
+    let place = place.split_once('?').map_or(place, |(place, _)| place);
+    is_whole.then(|| format!("{place}#{commit}"))
+}
+
 pub fn list_parts(root: &Path, programs: &[Program]) -> Done<Value> {
     let lock = root.join("Cargo.lock");
     let lock: Lock = toml::from_str(&fs::read_to_string(&lock).at(&lock)?)?;
@@ -136,12 +143,18 @@ pub fn list_parts(root: &Path, programs: &[Program]) -> Done<Value> {
             if let Some(license) = &package.license {
                 part["licenses"] = json!([{ "expression": license.replace('/', " OR ") }]);
             }
-            match checksums.get(&(package.name.as_str(), package.version.as_str())) {
-                Some(sum) => part["hashes"] = json!([{ "alg": "SHA-256", "content": sum }]),
-                None if package.source.is_some() => {
-                    return failed(format!("{place} has no checksum in Cargo.lock"));
+            let sum = checksums.get(&(package.name.as_str(), package.version.as_str()));
+            match (sum, &package.source) {
+                (Some(sum), _) => {
+                    part["hashes"] = json!([{ "alg": "SHA-256", "content": sum }]);
                 }
-                None => {}
+                (None, Some(source)) => {
+                    let Some(commit) = pinned_commit(source) else {
+                        return failed(format!("{place} has no checksum in Cargo.lock"));
+                    };
+                    part["externalReferences"] = json!([{ "type": "vcs", "url": commit }]);
+                }
+                (None, None) => {}
             }
             parts.insert(place, part);
         }
@@ -156,4 +169,26 @@ pub fn list_parts(root: &Path, programs: &[Program]) -> Done<Value> {
         "components": parts.into_values().collect::<Vec<_>>(),
         "dependencies": links,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pinned_commit;
+
+    #[test]
+    fn a_part_from_a_repository_names_the_exact_commit() {
+        let commit = "c69ce7eb28fc1745950909f0097c377be29481f6";
+        let place = "https://example.com/org/api";
+        assert_eq!(
+            pinned_commit(&format!("git+{place}?tag=v0.1.0#{commit}")),
+            Some(format!("{place}#{commit}"))
+        );
+        for loose in [
+            format!("git+{place}?branch=main"),
+            format!("git+{place}#{}", &commit[..8]),
+            format!("registry+{place}#{commit}"),
+        ] {
+            assert_eq!(pinned_commit(&loose), None, "{loose}");
+        }
+    }
 }
