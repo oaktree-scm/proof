@@ -21,8 +21,9 @@ const FILES: usize = 400;
 #[derive(Default)]
 struct Accepted {
     tip: Option<ObjectId>,
-    changes: u64,
-    issues: u64,
+    changes: usize,
+    issues: usize,
+    last: (String, String),
 }
 
 struct Worker {
@@ -73,11 +74,13 @@ impl Worker {
         if landed != change {
             return Err(format!("{change} landed as {landed}").into());
         }
+        [self.last, _, _] = files;
+        let last = self.last.clone();
         self.accept(|accepted| {
             accepted.tip = Some(change);
             accepted.changes += 1;
+            accepted.last = last;
         });
-        [self.last, _, _] = files;
         Ok(())
     }
 
@@ -152,12 +155,28 @@ fn on_disk(dir: &Path) -> Any<u64> {
 
 async fn is_whole(node: &Process, person: &Person, repo: &str, accepted: &Accepted) -> Any<()> {
     let who = node.person(&person.name, &person.key)?;
-    let at = |more: &str| json!({ "org": person.name, "repo": repo, more: 1 });
-    let tip = json!({ "org": person.name, "repo": repo, "revision": "main" });
-    same("the branch", &who.ask("ref.get", tip.clone()).await?, &json!(accepted.tip))?;
-    let change = who.ask("change.get", tip).await?;
-    same("the length of the history", &change["depth"], &json!(accepted.changes - 1))?;
-    let newest = who.ask("issue.list", at("limit")).await?;
+    let main = json!({ "org": person.name, "repo": repo, "revision": "main" });
+    let with = |more: &str, value: Value| {
+        let mut all = main.clone();
+        all[more] = value;
+        all
+    };
+    same("the branch", &who.ask("ref.get", main.clone()).await?, &json!(accepted.tip))?;
+    let (path, text) = &accepted.last;
+    let file = who.ask("file.read", with("path", json!(path))).await?;
+    same(path, &file["text"], &json!(text))?;
+    let (mut length, mut page) = (0, with("limit", json!(1000)));
+    loop {
+        let found = who.ask("change.log", page.clone()).await?;
+        length += found["items"].as_array().map_or(0, Vec::len);
+        if found["next"].is_null() {
+            break;
+        }
+        page["after"] = found["next"].clone();
+    }
+    same("the length of the history", &json!(length), &json!(accepted.changes))?;
+    let newest = json!({ "org": person.name, "repo": repo, "limit": 1 });
+    let newest = who.ask("issue.list", newest).await?;
     same("the newest issue", &newest["items"][0]["number"], &json!(accepted.issues))
 }
 
