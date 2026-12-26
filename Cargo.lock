@@ -1682,8 +1682,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-api"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/api?tag=v0.1.1#d461afac8d2d605a47ca58bcea96289079847076"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/api?tag=v0.1.2#9b14dcfb0ec37d8e9f0b1d7a54ce7cdf07f1c3c1"
 dependencies = [
  "base64 0.23.1",
  "globset",
@@ -1704,8 +1704,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-auth"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/iam?tag=v0.1.1#6100c788a018e876ef0a94f975c5a3f356359973"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/iam?tag=v0.1.2#5ab39194b53753becfb82a4762743de80a322e2c"
 dependencies = [
  "base64 0.23.1",
  "globset",
@@ -1723,7 +1723,7 @@ dependencies = [
 
 [[package]]
 name = "oaktree-bench"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "clap",
  "futures-util",
@@ -1743,8 +1743,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-cli"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/client?tag=v0.1.1#27446383ce6e81198d18c6c66ca58c9331aeffa9"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/client?tag=v0.1.2#4db0ab11d3e231f1a4b0c75a4399911a27ebef9b"
 dependencies = [
  "base64 0.23.1",
  "clap",
@@ -1758,6 +1758,7 @@ dependencies = [
  "oaktree-mount",
  "oaktree-storage",
  "oaktree-workspace",
+ "rustix",
  "serde",
  "serde_json",
  "tempfile",
@@ -1771,8 +1772,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-client"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/client?tag=v0.1.1#27446383ce6e81198d18c6c66ca58c9331aeffa9"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/client?tag=v0.1.2#4db0ab11d3e231f1a4b0c75a4399911a27ebef9b"
 dependencies = [
  "bytes",
  "futures-util",
@@ -1802,8 +1803,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-cluster"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/storage?tag=v0.1.1#924c3cef502407845702069fc86b0295b58e6061"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/storage?tag=v0.1.2#1ccfac33c930426249175ce6472334f3f65bbec2"
 dependencies = [
  "bytes",
  "crc32fast",
@@ -1872,8 +1873,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-derive"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/engine?tag=v0.1.1#4a4ced49571a61d2a7b9383f8d011f155fcd006a"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/engine?tag=v0.1.2#e868e5cd32bc10b581ca9acd35ee8b590fcc581d"
 dependencies = [
  "dashmap",
  "oaktree-core",
@@ -1902,8 +1903,8 @@ source = "git+https://github.com/oaktree-scm/guard?tag=v0.1.1#62a013fdaccd46f1e8
 
 [[package]]
 name = "oaktree-guest"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/runner?tag=v0.1.1#69a085280a89c36faddf3bb4074d2322b860b6cb"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/runner?tag=v0.1.2#b923111e17395b0a2928f41f6dceeced2ac0a1b0"
 dependencies = [
  "libc",
  "postcard",
@@ -1916,8 +1917,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-iam"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/iam?tag=v0.1.1#6100c788a018e876ef0a94f975c5a3f356359973"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/iam?tag=v0.1.2#5ab39194b53753becfb82a4762743de80a322e2c"
 dependencies = [
  "base64 0.23.1",
  "oaktree-api",
@@ -1936,8 +1937,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-merge"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/engine?tag=v0.1.1#4a4ced49571a61d2a7b9383f8d011f155fcd006a"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/engine?tag=v0.1.2#e868e5cd32bc10b581ca9acd35ee8b590fcc581d"
 dependencies = [
  "dashmap",
  "oaktree-core",
@@ -1953,8 +1954,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-mount"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/engine?tag=v0.1.1#4a4ced49571a61d2a7b9383f8d011f155fcd006a"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/engine?tag=v0.1.2#e868e5cd32bc10b581ca9acd35ee8b590fcc581d"
 dependencies = [
  "dashmap",
  "fuser",
@@ -1972,8 +1973,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-platform"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/server?tag=v0.1.1#16ad893ecd30bb86c34b9d2d8b28f20e5f99a82c"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/server?tag=v0.1.2#df11753a256275e4ff477f840c25fdeeb3d6fa74"
 dependencies = [
  "base64 0.23.1",
  "globset",
@@ -1997,7 +1998,7 @@ dependencies = [
 
 [[package]]
 name = "oaktree-programs"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "oaktree-api",
  "oaktree-cli",
@@ -2015,8 +2016,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-protocol"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/api?tag=v0.1.1#d461afac8d2d605a47ca58bcea96289079847076"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/api?tag=v0.1.2#9b14dcfb0ec37d8e9f0b1d7a54ce7cdf07f1c3c1"
 dependencies = [
  "oaktree-core",
  "oaktree-crypto",
@@ -2028,7 +2029,7 @@ dependencies = [
 
 [[package]]
 name = "oaktree-release"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "clap",
  "oaktree-crypto",
@@ -2041,8 +2042,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-runner"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/runner?tag=v0.1.1#69a085280a89c36faddf3bb4074d2322b860b6cb"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/runner?tag=v0.1.2#b923111e17395b0a2928f41f6dceeced2ac0a1b0"
 dependencies = [
  "clap",
  "oaktree-api",
@@ -2067,8 +2068,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-server"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/server?tag=v0.1.1#16ad893ecd30bb86c34b9d2d8b28f20e5f99a82c"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/server?tag=v0.1.2#df11753a256275e4ff477f840c25fdeeb3d6fa74"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2115,8 +2116,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-storage"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/storage?tag=v0.1.1#924c3cef502407845702069fc86b0295b58e6061"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/storage?tag=v0.1.2#1ccfac33c930426249175ce6472334f3f65bbec2"
 dependencies = [
  "crc32fast",
  "oaktree-core",
@@ -2135,8 +2136,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-testing"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/server?tag=v0.1.1#16ad893ecd30bb86c34b9d2d8b28f20e5f99a82c"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/server?tag=v0.1.2#df11753a256275e4ff477f840c25fdeeb3d6fa74"
 dependencies = [
  "axum",
  "chrono",
@@ -2159,8 +2160,8 @@ dependencies = [
 
 [[package]]
 name = "oaktree-workspace"
-version = "0.1.1"
-source = "git+https://github.com/oaktree-scm/client?tag=v0.1.1#27446383ce6e81198d18c6c66ca58c9331aeffa9"
+version = "0.1.2"
+source = "git+https://github.com/oaktree-scm/client?tag=v0.1.2#4db0ab11d3e231f1a4b0c75a4399911a27ebef9b"
 dependencies = [
  "ciborium",
  "globset",
