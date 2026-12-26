@@ -22,6 +22,18 @@ Each run picks a new seed and prints it. `OAK_TEST_SEED` repeats the choices of 
 
 Merging is checked for every combination: each mix of a file, another version, a link, a program, a folder and nothing at all on both sides, also after two earlier merges that disagreed. Either both changes are kept whole, or Oak asks.
 
+## With real jobs
+
+[`tests/runner`](../crates/oaktree-programs/tests/runner) starts a server and a runner, lands changes, and looks at what the jobs did: what they could see and reach, what stopped them, what the merge queue made of them, and what happens when the runner stops or crashes. Code from a stranger runs in a virtual machine.
+
+These tests need `/dev/kvm`, Firecracker, bubblewrap, FUSE and a systemd user session. They also need a guest kernel at `target/guest/vmlinux`, or named in `OAK_GUEST_KERNEL`; [the operator guide](https://github.com/oaktree-scm/server/blob/main/crates/oaktree-server/guide/runners.md) says which one. CI has none of this and leaves them out, so run them by hand:
+
+```sh
+cargo nextest run -p oaktree-programs -E 'binary(runner)'
+```
+
+How a runner starts, refuses unsafe settings and cleans up after a crash needs no server. Those tests are in the [runner](https://github.com/oaktree-scm/runner) repository.
+
 ## Against a real S3 server
 
 The ordinary tests use a small stand-in for S3. To use a real server, make a bucket called `contents` that the key `oak-test-key` with the secret `not a real secret` may use, and name the server, in the [server](https://github.com/oaktree-scm/server) repository:
@@ -64,7 +76,7 @@ target/release/oak-bench power-loss far-apart lost-leader
 | `shards` | Compares 1, 3 and 6 shards on servers that each get half a processor core | A systemd user session |
 | `hostile` | Sends thousands of bad requests a second while others work | |
 | `thrash` | Lands, reads and writes issues in 300 repositories as fast as the machine can until every store has outgrown its cache, then as much again, or until the first failure; checks every answer, kills all servers at once, and checks that a step costs the same and memory no longer grows | `perf` |
-| `soak` | Kills, freezes, stops and damages each of three servers once, in a random order, while others write | |
+| `soak` | Kills, freezes, stops and damages each of three servers once, in a random order, while others write; one server gets its share last, and until then its memory may not keep growing | |
 
 ## What is not shown
 

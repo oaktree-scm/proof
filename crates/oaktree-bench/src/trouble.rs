@@ -1,5 +1,5 @@
 use crate::load::{Lane, at_rate};
-use crate::machine::Watch;
+use crate::machine::{Watch, memory_mb};
 use crate::report::Findings;
 use crate::world::{Programs, World, dice};
 use oaktree_client::{Call, Client, Identity};
@@ -266,6 +266,7 @@ impl Trouble {
 }
 
 pub async fn soak(programs: &Programs) -> Any<Findings> {
+    const STEADY: usize = NODES - 1;
     let shape = Shape {
         nodes: NODES,
         shards: 16,
@@ -275,11 +276,19 @@ pub async fn soak(programs: &Programs) -> Any<Findings> {
     let world = World::open(programs, &shape, 6).await?;
     let writing = Writing::start(&world, 24, Duration::from_millis(40)).await?;
     let (mut reads, mut failed) = (0, 0);
-    let mut ahead: Vec<(Trouble, usize)> =
-        Trouble::ALL.iter().flat_map(|kind| (0..NODES).map(|number| (*kind, number))).collect();
-    let all = ahead.len();
-    while !ahead.is_empty() {
-        let (kind, number) = ahead.swap_remove(dice() % ahead.len());
+    let on_each = |numbers: std::ops::Range<usize>| -> Vec<(Trouble, usize)> {
+        Trouble::ALL.iter().flat_map(|kind| numbers.clone().map(|number| (*kind, number))).collect()
+    };
+    let (mut ahead, mut last) = (on_each(0..STEADY), on_each(STEADY..NODES));
+    let (others, all) = (ahead.len(), ahead.len() + last.len());
+    let steady = world.servers.nodes[STEADY].id().ok_or("a server is not running")?;
+    let mut memory = Vec::new();
+    for past in 0..all {
+        if past == others / 2 || past == others {
+            memory.push(memory_mb(steady));
+        }
+        let left = if past < others { &mut ahead } else { &mut last };
+        let (kind, number) = left.swap_remove(dice() % left.len());
         for (number, person) in world.people.iter().enumerate() {
             let repo = format!("w{number}");
             failed += Look { who: person, repo: &repo }.around().await;
@@ -302,6 +311,14 @@ pub async fn soak(programs: &Programs) -> Any<Findings> {
     found.set("lost", kept.lost as f64);
     found.set("longest_wait_s", kept.longest.as_secs_f64());
     found.set("damaged", damaged);
+    let [early, late] = memory[..] else {
+        return Err("the memory was not measured twice".into());
+    };
+    found.set("memory_growth", late / early.max(1.0));
+    found.note(format!(
+        "the server that nothing had happened to yet went from {early:.0} to {late:.0} MB of memory \
+         during the second half of the troubles of the others"
+    ));
     found.note(format!(
         "{} accepted writes read back from all {NODES} servers, after {all} troubles in a random \
          order: each server was killed, frozen, stopped, and had a stored byte changed",

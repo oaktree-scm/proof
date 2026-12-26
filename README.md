@@ -68,6 +68,12 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace
 ```
 
-The tests use [cargo-nextest](https://nexte.st). The source has no `unsafe` code and no comments; [guard](https://github.com/oaktree-scm/guard) makes the build refuse both.
+The tests use [cargo-nextest](https://nexte.st). Those in [`tests/runner`](crates/oaktree-programs/tests/runner) give real jobs to a runner. They need `/dev/kvm`, Firecracker, bubblewrap, FUSE, a systemd user session and a guest kernel at `target/guest/vmlinux`; [How Oak is tested](docs/proof.md#with-real-jobs) says more. CI leaves out exactly those and runs all others:
+
+```sh
+cargo nextest run --workspace -E 'not binary(runner)'
+```
+
+The source has no `unsafe` code and no comments; [guard](https://github.com/oaktree-scm/guard) makes the build refuse both.
 
 Oak is version 0.1 and has not been used in production. No license has been chosen yet, so the usual copyright rules apply. Found a security problem? [Report it privately](https://github.com/oaktree-scm/.github/blob/main/SECURITY.md).

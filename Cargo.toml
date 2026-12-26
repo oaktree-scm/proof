@@ -28,6 +28,7 @@ oaktree-api = { git = "https://github.com/oaktree-scm/api", tag = "v0.1.2" }
 oaktree-cli = { git = "https://github.com/oaktree-scm/client", tag = "v0.1.2" }
 oaktree-client = { git = "https://github.com/oaktree-scm/client", tag = "v0.1.2" }
 oaktree-cluster = { git = "https://github.com/oaktree-scm/storage", tag = "v0.1.2" }
+oaktree-core = { git = "https://github.com/oaktree-scm/core", tag = "v0.1.1" }
 oaktree-crypto = { git = "https://github.com/oaktree-scm/core", tag = "v0.1.1" }
 oaktree-guard = { git = "https://github.com/oaktree-scm/guard", tag = "v0.1.1" }
 oaktree-guest = { git = "https://github.com/oaktree-scm/runner", tag = "v0.1.2" }

@@ -17,6 +17,7 @@ clap = { workspace = true }
 futures-util = { workspace = true }
 oaktree-client = { workspace = true }
 oaktree-cluster = { workspace = true }
+oaktree-core = { workspace = true }
 oaktree-crypto = { workspace = true }
 oaktree-guest = { workspace = true }
 oaktree-protocol = { workspace = true }

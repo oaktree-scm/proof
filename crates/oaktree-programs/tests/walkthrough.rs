@@ -911,6 +911,19 @@ fn the_operator_guide_uses_commands_that_exist() -> Any<()> {
 }
 
 #[test]
+fn the_operator_guide_sets_up_a_runner() -> Any<()> {
+    let text = oaktree_server::guide::topic("runners").ok_or("no topic")?.text;
+    let binary = Path::new(env!("CARGO_BIN_EXE_oak-runner"));
+    assert_eq!(oaktree_testing::scrape::check_commands("oak-runner", binary, text)?, 3);
+    let blocks = oaktree_testing::scrape::fenced(text, "toml runner");
+    assert_eq!(blocks.len(), 2);
+    for block in blocks {
+        toml::from_str::<oaktree_runner::Config>(block)?;
+    }
+    Ok(())
+}
+
+#[test]
 fn work_that_was_merged_lands_and_syncs() -> Any<()> {
     let office = Office::open()?;
     let (ana, ben) = (office.person("ana")?, office.person("ben")?);

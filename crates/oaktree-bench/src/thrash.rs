@@ -19,6 +19,7 @@ const PEOPLE: usize = 60;
 const REPOS: usize = 300;
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 const FILES: usize = 400;
+const STORES: &str = "cluster/shards";
 
 #[derive(Default)]
 struct Accepted {
@@ -163,12 +164,16 @@ async fn watch_part(
 fn stores_outgrew_their_caches(world: &World) -> Any<bool> {
     let shared = format!("{SHARED}.redb");
     for node in &world.servers.nodes {
-        for entry in fs::read_dir(node.dir.join("shards"))? {
+        let mut sizes = Vec::new();
+        for entry in fs::read_dir(node.dir.join(STORES))? {
             let entry = entry?;
             let is_store = entry.path().extension().is_some_and(|kind| kind == "redb");
-            if is_store && entry.file_name() != shared.as_str() && entry.metadata()?.len() <= CACHE_BYTES as u64 {
-                return Ok(false);
+            if is_store && entry.file_name() != shared.as_str() {
+                sizes.push(entry.metadata().map_or(0, |file| file.len()));
             }
+        }
+        if sizes.is_empty() || sizes.iter().any(|size| *size <= CACHE_BYTES as u64) {
+            return Ok(false);
         }
     }
     Ok(true)

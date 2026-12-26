@@ -49,6 +49,7 @@ let_in = { most = 0, meaning = "Bad requests that were answered as if they were 
 lost = { most = 0, meaning = "Accepted writes that could not be read back from every server" }
 longest_wait_s = { most = 10, meaning = "Longest time any writer waited while servers were killed, frozen and damaged" }
 damaged = { most = 0, meaning = "Damaged objects left at the end" }
+memory_growth = { most = 1.5, meaning = "Memory of a server that keeps running after all troubles of the others, compared with after half of them" }
 
 [peak]
 landing_instructions = { most = 100, meaning = "Millions of processor instructions in user space that all three servers together spend on one landing" }

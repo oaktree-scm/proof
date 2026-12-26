@@ -288,7 +288,7 @@
       "needs": "One job goes to one runner, and comes back if that runner is lost",
       "state": "met",
       "tests": [
-        "oaktree-runner::the_runner_program_works_as_a_service_through_a_cache_and_after_a_crash",
+        "oaktree-programs::the_runner_program_works_as_a_service_through_a_cache_and_after_a_crash",
         "oaktree-platform::a_lost_runner_gives_its_job_back",
         "oaktree-platform::only_the_lease_holder_can_finish_a_job_and_only_with_its_own_key"
       ]
@@ -414,7 +414,7 @@
       "needs": "A failing test fails the pipeline",
       "state": "met",
       "tests": [
-        "oaktree-runner::a_failing_test_fails_the_pipeline_and_its_fix_passes"
+        "oaktree-programs::a_failing_test_fails_the_pipeline_and_its_fix_passes"
       ]
     },
     {
@@ -430,7 +430,7 @@
       "needs": "A job is skipped only when nothing it looked at has changed",
       "state": "met",
       "tests": [
-        "oaktree-runner::a_job_runs_again_only_when_something_it_looked_at_changed",
+        "oaktree-programs::a_job_runs_again_only_when_something_it_looked_at_changed",
         "oaktree-platform::identical_work_is_not_repeated"
       ]
     },
@@ -439,7 +439,7 @@
       "needs": "Code from outside runs apart from this machine, without secrets",
       "state": "met",
       "tests": [
-        "oaktree-runner::code_from_a_stranger_runs_in_a_machine_of_its_own",
+        "oaktree-programs::code_from_a_stranger_runs_in_a_machine_of_its_own",
         "oaktree-platform::outside_code_waits_for_approval_and_never_sees_secrets"
       ]
     },
@@ -448,8 +448,8 @@
       "needs": "A job sees its own files only, and reaches only the hosts it named",
       "state": "met",
       "tests": [
-        "oaktree-runner::a_job_sees_its_files_and_nothing_of_this_machine",
-        "oaktree-runner::a_job_reaches_only_the_hosts_it_named"
+        "oaktree-programs::a_job_sees_its_files_and_nothing_of_this_machine",
+        "oaktree-programs::a_job_reaches_only_the_hosts_it_named"
       ]
     },
     {
@@ -457,7 +457,7 @@
       "needs": "The merge queue runs the real pipelines on what will land",
       "state": "met",
       "tests": [
-        "oaktree-runner::a_merge_queue_lands_what_real_jobs_accept_and_undoes_what_broke_later",
+        "oaktree-programs::a_merge_queue_lands_what_real_jobs_accept_and_undoes_what_broke_later",
         "oaktree-platform::reviews_are_tested_together_and_what_lands_is_exactly_what_passed"
       ]
     },
@@ -909,7 +909,7 @@
       "needs": "Files handed from job to job never leave the job's machine, whatever links the repository holds",
       "state": "met",
       "tests": [
-        "oaktree-runner::a_link_never_leads_a_job_s_files_out_of_its_machine"
+        "oaktree-programs::a_link_never_leads_a_job_s_files_out_of_its_machine"
       ]
     },
     {
@@ -1214,7 +1214,7 @@
       "tests": [
         "oaktree-runner::a_runner_that_cannot_work_safely_says_why_and_stops",
         "oaktree-runner::a_runner_s_key_is_made_once_and_only_its_owner_may_read_it",
-        "oaktree-runner::a_runner_told_to_stop_finishes_its_job_unless_it_is_told_twice",
+        "oaktree-programs::a_runner_told_to_stop_finishes_its_job_unless_it_is_told_twice",
         "oaktree-runner::a_runner_ends_what_a_crashed_one_left_running"
       ]
     },

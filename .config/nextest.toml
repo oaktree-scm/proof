@@ -4,3 +4,7 @@ slow-timeout = { period = "30s", terminate-after = 4 }
 [[profile.default.overrides]]
 filter = "test(killing_a_switch_or_the_mount_of_a_virtual_checkout_never_leaves_a_mixture)"
 threads-required = 4
+
+[[profile.default.overrides]]
+filter = "test(the_runner_program_works_as_a_service_through_a_cache_and_after_a_crash)"
+slow-timeout = { period = "60s", terminate-after = 4 }
