@@ -1,5 +1,5 @@
 use crate::load::{Lane, at_rate};
-use crate::machine::{Watch, memory_mb};
+use crate::machine::Watch;
 use crate::report::Findings;
 use crate::world::{Programs, World, dice};
 use oaktree_client::{Call, Client, Identity};
@@ -235,8 +235,37 @@ impl Look<'_> {
     }
 }
 
-pub async fn soak(programs: &Programs, minutes: usize) -> Any<Findings> {
-    const STEADY: usize = 2;
+#[derive(Clone, Copy)]
+enum Trouble {
+    Kill,
+    Freeze,
+    Damage,
+    Stop,
+}
+
+impl Trouble {
+    const ALL: [Self; 4] = [Self::Kill, Self::Freeze, Self::Damage, Self::Stop];
+
+    async fn cause(self, servers: &Processes, number: usize) -> Any<()> {
+        let node = &servers.nodes[number];
+        match self {
+            Self::Kill => restart(servers, number, Duration::from_secs(5)).await,
+            Self::Freeze => {
+                node.signal(Signal::STOP)?;
+                tokio::time::sleep(Duration::from_secs(6)).await;
+                node.signal(Signal::CONT)
+            }
+            Self::Damage => damage(&node.dir),
+            Self::Stop => {
+                node.signal(Signal::TERM)?;
+                tokio::time::sleep(Duration::from_secs(8)).await;
+                restart(servers, number, Duration::ZERO).await
+            }
+        }
+    }
+}
+
+pub async fn soak(programs: &Programs) -> Any<Findings> {
     let shape = Shape {
         nodes: NODES,
         shards: 16,
@@ -245,42 +274,21 @@ pub async fn soak(programs: &Programs, minutes: usize) -> Any<Findings> {
     };
     let world = World::open(programs, &shape, 6).await?;
     let writing = Writing::start(&world, 24, Duration::from_millis(40)).await?;
-    let steady = &world.servers.nodes[STEADY];
-    let process = steady.id().ok_or("a server is not running")?;
-    let (started, whole) = (Instant::now(), Duration::from_secs(60 * u64::try_from(minutes)?));
-    let (mut early, mut reads, mut failed) = (None, 0, 0);
-    let mut faults = [0usize; 4];
-    while started.elapsed() < whole {
+    let (mut reads, mut failed) = (0, 0);
+    let mut ahead: Vec<(Trouble, usize)> =
+        Trouble::ALL.iter().flat_map(|kind| (0..NODES).map(|number| (*kind, number))).collect();
+    let all = ahead.len();
+    while !ahead.is_empty() {
+        let (kind, number) = ahead.swap_remove(dice() % ahead.len());
         for (number, person) in world.people.iter().enumerate() {
             let repo = format!("w{number}");
             failed += Look { who: person, repo: &repo }.around().await;
             reads += 3;
         }
         tokio::time::sleep(Duration::from_secs(10)).await;
-        if early.is_none() && started.elapsed() > whole / 6 {
-            early = Some(memory_mb(process));
-        }
-        let untried = faults.iter().position(|times| *times == 0);
-        let kind = untried.unwrap_or_else(|| dice() % faults.len());
-        let number = dice() % STEADY;
-        faults[kind] += 1;
-        match kind {
-            0 => restart(&world.servers, number, Duration::from_secs(5)).await?,
-            1 => {
-                world.servers.nodes[number].signal(Signal::STOP)?;
-                tokio::time::sleep(Duration::from_secs(6)).await;
-                world.servers.nodes[number].signal(Signal::CONT)?;
-            }
-            2 => damage(&world.servers.nodes[dice() % NODES].dir)?,
-            _ => {
-                world.servers.nodes[number].signal(Signal::TERM)?;
-                tokio::time::sleep(Duration::from_secs(8)).await;
-                restart(&world.servers, number, Duration::ZERO).await?;
-            }
-        }
+        kind.cause(&world.servers, number).await?;
         tokio::time::sleep(Duration::from_secs(10)).await;
     }
-    let late = memory_mb(process);
     let kept = writing.finish(&world).await?;
     tokio::time::sleep(Duration::from_secs(150)).await;
     let (mut damaged, mut healed, mut checked) = (0.0, 0.0, 0.0);
@@ -290,25 +298,18 @@ pub async fn soak(programs: &Programs, minutes: usize) -> Any<Findings> {
         healed += seen["oak_objects_healed_total"];
         checked += seen["oak_objects_checked_total"];
     }
-    if faults.contains(&0) {
-        return Err("the soak was too short to cause every kind of trouble".into());
-    }
     let mut found = Findings::default();
     found.set("lost", kept.lost as f64);
     found.set("longest_wait_s", kept.longest.as_secs_f64());
     found.set("damaged", damaged);
-    found.set("memory_growth", late / early.unwrap_or(late).max(1.0));
-    let [killed, frozen, flipped, stopped] = faults;
     found.note(format!(
-        "{minutes} minutes, {} accepted writes read back from all {NODES} servers; servers were \
-         killed {killed} times, frozen {frozen} times, stopped {stopped} times, and a stored byte \
-         was changed {flipped} times",
+        "{} accepted writes read back from all {NODES} servers, after {all} troubles in a random \
+         order: each server was killed, frozen, stopped, and had a stored byte changed",
         kept.accepted
     ));
     found.note(format!(
         "{healed} objects were healed since the last restarts, {checked} checked; \
-         memory went from {:.0} to {late:.0} MB; {failed} of {reads} reads failed or took over 10 s",
-        early.unwrap_or(late)
+         {failed} of {reads} reads failed or took over 10 s",
     ));
     kept.complaints.into_iter().for_each(|complaint| found.note(complaint));
     Ok(found)

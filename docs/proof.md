@@ -63,8 +63,8 @@ target/release/oak-bench power-loss far-apart lost-leader
 | `crowded` | Fills one repository with 40,000 landings, reviews, issues and branches and compares it with an empty one | |
 | `shards` | Compares 1, 3 and 6 shards on servers that each get half a processor core | A systemd user session |
 | `hostile` | Sends thousands of bad requests a second while others work | |
-| `thrash` | Lands, reads and writes issues in 300 repositories as fast as the machine can for an hour, checks every answer, kills all servers at once, and compares the cost of a step at the end with the start | `perf` |
-| `soak` | Kills, freezes, stops and damages servers for an hour while others write | |
+| `thrash` | Lands, reads and writes issues in 300 repositories as fast as the machine can until every store has outgrown its cache, then as much again, or until the first failure; checks every answer, kills all servers at once, and checks that a step costs the same and memory no longer grows | `perf` |
+| `soak` | Kills, freezes, stops and damages each of three servers once, in a random order, while others write | |
 
 ## What is not shown
 

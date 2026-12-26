@@ -1,11 +1,10 @@
-use crate::load::{Lane, Outcome, flat_out};
+use crate::load::{Lane, Outcome, flat_out, lasting};
 use crate::machine::{Effort, Watch};
 use crate::report::Findings;
 use crate::world::{NO_ONE_IS_SLOWED_DOWN, Programs, World};
 use oaktree_testing::processes::Shape;
 use oaktree_testing::{Any, Person};
 use serde_json::{Value, json};
-use std::time::Duration;
 
 const PEOPLE: usize = 40;
 const REPOS: usize = 400;
@@ -32,7 +31,7 @@ struct Peak {
 
 async fn flat<L: Lane>(world: &World, lanes: Vec<L>, seconds: usize) -> Any<Peak> {
     let (effort, watch) = (Effort::start(world.servers.nodes.iter().filter_map(|node| node.id()))?, Watch::start());
-    let done = flat_out(lanes, Duration::from_secs(u64::try_from(seconds)?)).await?;
+    let done = flat_out(lanes, lasting(seconds)?).await?;
     let (spent, usage) = (effort.stop()?, watch.stop());
     let said = format!(
         "{:.0} a second, {:.2} ms of processor time each on {:.1} cores; {}",

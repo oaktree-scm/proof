@@ -1,10 +1,9 @@
-use crate::load::{at_rate, flat_out};
+use crate::load::{at_rate, flat_out, lasting};
 use crate::machine::{Usage, Watch};
 use crate::report::Findings;
 use crate::world::{Programs, World};
 use oaktree_testing::Any;
 use oaktree_testing::processes::Shape;
-use std::time::Duration;
 
 const PEOPLE: usize = 10;
 const REPOS: usize = 200;
@@ -59,7 +58,7 @@ async fn throughput(programs: &Programs, shards: usize, seconds: usize) -> Any<(
     world.servers.settle().await?;
     let lanes = world.landings(shards * LANES_PER_SHARD, seconds * MOST_A_SECOND).await?;
     let watch = Watch::start();
-    let done = flat_out(lanes, Duration::from_secs(u64::try_from(seconds)?)).await?;
+    let done = flat_out(lanes, lasting(seconds)?).await?;
     if done.failed > 0 {
         return Err(format!("{} landings failed: {:?}", done.failed, done.errors).into());
     }

@@ -1728,6 +1728,7 @@ dependencies = [
  "clap",
  "futures-util",
  "oaktree-client",
+ "oaktree-cluster",
  "oaktree-crypto",
  "oaktree-guest",
  "oaktree-protocol",
@@ -2000,6 +2001,7 @@ dependencies = [
 name = "oaktree-programs"
 version = "0.1.2"
 dependencies = [
+ "fuser",
  "oaktree-api",
  "oaktree-cli",
  "oaktree-client",

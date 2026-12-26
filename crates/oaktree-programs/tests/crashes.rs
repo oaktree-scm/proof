@@ -2,10 +2,11 @@ use oaktree_testing::{Any, free_address};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -156,7 +157,7 @@ fn nothing_acknowledged_is_lost_when_the_server_is_killed() -> Any<()> {
     let desk = Desk::new(dir.path())?;
     desk.sign_up(&server)?;
 
-    let over = AtomicBool::new(false);
+    let (over, landings) = (AtomicBool::new(false), AtomicUsize::new(0));
     let acknowledged = std::thread::scope(|scope| -> Any<Vec<String>> {
         let worker = scope.spawn(|| -> Any<Vec<String>> {
             let mut acknowledged = Vec::new();
@@ -170,13 +171,21 @@ fn nothing_acknowledged_is_lost_when_the_server_is_killed() -> Any<()> {
                 let answer: Value = serde_json::from_slice(&landed.stdout)?;
                 if answer["ok"] == true {
                     acknowledged.push(name);
+                    landings.fetch_add(1, Ordering::Relaxed);
                 }
             }
             Ok(acknowledged)
         });
         let mut outcome = Ok(());
         for round in 0..ROUNDS {
-            sleep(Duration::from_millis(400 + 97 * round as u64));
+            let (before, since) = (landings.load(Ordering::Relaxed), Instant::now());
+            while landings.load(Ordering::Relaxed) == before
+                && since.elapsed() < START
+                && !worker.is_finished()
+            {
+                sleep(Duration::from_millis(5));
+            }
+            sleep(Duration::from_millis(97 * round as u64));
             outcome = server.kill().and_then(|()| server.start());
             if outcome.is_err() {
                 break;
@@ -258,6 +267,10 @@ fn a_virtual_checkout_comes_back_at_once_after_its_mount_was_killed() -> Any<()>
             });
         }
         let done = (0..ROUNDS).try_for_each(|round| -> Any<()> {
+            if round == ROUNDS / 2 {
+                stop.store(true, Ordering::Relaxed);
+            }
+            let _is_now_remembered = fs::metadata(&desk.0.root)?;
             kill_mount(&desk.0.root)?;
             let mounted = desk.0.command(&["mount", &into]).current_dir("/").output()?;
             let said = String::from_utf8_lossy(&mounted.stderr);
@@ -266,7 +279,58 @@ fn a_virtual_checkout_comes_back_at_once_after_its_mount_was_killed() -> Any<()>
         });
         stop.store(true, Ordering::Relaxed);
         done
-    })
+    })?;
+
+    let mut inside = Command::new("sh")
+        .args(["-c", "cd \"$1\" && echo in && read -r go && exec \"$0\" mount", env!("CARGO_BIN_EXE_oak"), &into])
+        .env("OAK_HOME", &desk.0.home)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let mut said = [0; 3];
+    inside.stdout.as_mut().ok_or("no output")?.read_exact(&mut said)?;
+    kill_mount(&desk.0.root)?;
+    inside.stdin.take().ok_or("no input")?.write_all(b"go\n")?;
+    let mounted = inside.wait_with_output()?;
+    let said = String::from_utf8_lossy(&mounted.stderr);
+    assert!(mounted.status.success(), "from inside: {said}");
+    desk.0.fine(&["status"])?;
+    Ok(())
+}
+
+struct Nothing;
+
+impl fuser::Filesystem for Nothing {}
+
+#[test]
+fn a_dead_mount_of_another_program_is_left_alone() -> Any<()> {
+    let dir = tempfile::tempdir()?;
+    let drive = dir.path().canonicalize()?.join("drive");
+    fs::create_dir(&drive)?;
+    let desk = Desk::new(dir.path())?;
+    let mut config = fuser::Config::default();
+    config.mount_options = vec![fuser::MountOption::FSName("drive".to_string())];
+    let _unmounts = Mounted(Desk {
+        home: desk.home.clone(),
+        root: drive.clone(),
+    });
+    let _held = fuser::spawn_mount(Nothing, &drive, &config)?;
+    let number = || -> Any<Option<String>> {
+        let mounts = fs::read_to_string("/proc/self/mountinfo")?;
+        let place = drive.display().to_string();
+        let line = mounts.lines().find(|line| line.split(' ').nth(4) == Some(&place));
+        let device = line.and_then(|line| line.split(' ').nth(2));
+        Ok(device.and_then(|device| device.split(':').nth(1)).map(str::to_string))
+    };
+    let before = number()?.ok_or("the drive is not mounted")?;
+    fs::write(format!("/sys/fs/fuse/connections/{before}/abort"), "1")?;
+
+    let into = drive.join("app").display().to_string();
+    let answer = desk.command(&["mount", &into]).current_dir("/").output()?;
+    assert!(!answer.status.success());
+    assert_eq!(number()?, Some(before));
+    Ok(())
 }
 
 struct Mounted(Desk);

@@ -2,20 +2,22 @@ use crate::load::{Lane, flat_out};
 use crate::machine::{Effort, Watch, memory_mb};
 use crate::report::Findings;
 use crate::world::{NO_ONE_IS_SLOWED_DOWN, Programs, World, text};
+use oaktree_cluster::state::CACHE_BYTES;
 use oaktree_crypto::ObjectId;
+use oaktree_storage::placement::SHARED;
 use oaktree_testing::processes::{Process, Shape};
 use oaktree_testing::{Any, Bench, Person};
 use serde_json::{Value, json};
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 const PEOPLE: usize = 60;
 const REPOS: usize = 300;
-const PARTS: usize = 6;
+const LOOK_EVERY: Duration = Duration::from_secs(5);
 const FILES: usize = 400;
 
 #[derive(Default)]
@@ -26,6 +28,12 @@ struct Accepted {
     last: (String, String),
 }
 
+#[derive(Default)]
+struct Tally {
+    done: AtomicU64,
+    has_failed: AtomicBool,
+}
+
 struct Worker {
     who: Person,
     repo: String,
@@ -34,7 +42,7 @@ struct Worker {
     turn: usize,
     last: (String, String),
     accepted: Arc<Mutex<Accepted>>,
-    done: Arc<AtomicU64>,
+    tally: Arc<Tally>,
 }
 
 fn same(what: &str, found: &Value, expected: &Value) -> Any<()> {
@@ -107,38 +115,63 @@ impl Worker {
 impl Lane for Worker {
     async fn step(&mut self) -> Any<()> {
         self.turn += 1;
-        match self.turn % 8 {
-            1..=4 => self.land().await?,
-            5 | 6 => self.read_back().await?,
-            7 => self.look_at_history().await?,
-            _ => self.write_an_issue().await?,
+        let result = match self.turn % 8 {
+            1..=4 => self.land().await,
+            5 | 6 => self.read_back().await,
+            7 => self.look_at_history().await,
+            _ => self.write_an_issue().await,
+        };
+        match result {
+            Ok(()) => _ = self.tally.done.fetch_add(1, Ordering::Relaxed),
+            Err(_) => self.tally.has_failed.store(true, Ordering::Relaxed),
         }
-        self.done.fetch_add(1, Ordering::Relaxed);
-        Ok(())
+        result
     }
 }
 
 struct Part {
+    steps: u64,
     each: f64,
     memory: f64,
     said: String,
 }
 
-async fn watch_part(world: &World, done: &AtomicU64, time: Duration) -> Any<Part> {
+async fn watch_part(
+    world: &World,
+    tally: &Tally,
+    is_over: impl Fn(u64) -> Any<bool>,
+) -> Any<Part> {
     let servers: Vec<u32> = world.servers.nodes.iter().filter_map(Process::id).collect();
-    let before = done.load(Ordering::Relaxed);
+    let before = tally.done.load(Ordering::Relaxed);
     let (effort, watch) = (Effort::start(servers.iter().copied())?, Watch::start());
-    tokio::time::sleep(time).await;
-    let (spent, usage) = (effort.stop()?, watch.stop());
-    let steps = (done.load(Ordering::Relaxed) - before).max(1) as f64;
+    let (began, mut steps) = (Instant::now(), 0);
+    while !tally.has_failed.load(Ordering::Relaxed) && !is_over(steps)? {
+        tokio::time::sleep(LOOK_EVERY).await;
+        steps = tally.done.load(Ordering::Relaxed) - before;
+    }
+    let (time, spent, usage) = (began.elapsed(), effort.stop()?, watch.stop());
     let memory = servers.iter().copied().map(memory_mb).sum();
-    let each = spent.instructions / 1e6 / steps;
+    let each = spent.instructions / 1e6 / steps.max(1) as f64;
     let said = format!(
-        "{:.0} steps a second, {each:.1} million instructions each, {memory:.0} MB of memory; {}",
-        steps / time.as_secs_f64(),
+        "{steps} steps, {:.0} a second, {each:.1} million instructions each, {memory:.0} MB of memory; {}",
+        steps as f64 / time.as_secs_f64(),
         usage.describe()
     );
-    Ok(Part { each, memory, said })
+    Ok(Part { steps, each, memory, said })
+}
+
+fn stores_outgrew_their_caches(world: &World) -> Any<bool> {
+    let shared = format!("{SHARED}.redb");
+    for node in &world.servers.nodes {
+        for entry in fs::read_dir(node.dir.join("shards"))? {
+            let entry = entry?;
+            let is_store = entry.path().extension().is_some_and(|kind| kind == "redb");
+            if is_store && entry.file_name() != shared.as_str() && entry.metadata()?.len() <= CACHE_BYTES as u64 {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
 }
 
 fn on_disk(dir: &Path) -> Any<u64> {
@@ -188,7 +221,7 @@ async fn is_whole(node: &Process, person: &Person, repo: &str, accepted: &Accept
     same("the number of issues", &json!(issues), &json!(accepted.issues))
 }
 
-pub async fn thrash(programs: &Programs, minutes: usize) -> Any<Findings> {
+pub async fn thrash(programs: &Programs) -> Any<Findings> {
     let shape = Shape {
         nodes: 3,
         shards: 16,
@@ -196,7 +229,7 @@ pub async fn thrash(programs: &Programs, minutes: usize) -> Any<Findings> {
         ..Shape::default()
     };
     let world = World::open(programs, &shape, PEOPLE).await?;
-    let done = Arc::new(AtomicU64::new(0));
+    let tally = Arc::<Tally>::default();
     let (mut workers, mut repos) = (Vec::new(), Vec::new());
     for number in 0..REPOS {
         let person = &world.people[number % PEOPLE];
@@ -210,19 +243,20 @@ pub async fn thrash(programs: &Programs, minutes: usize) -> Any<Findings> {
             turn: 0,
             last: Default::default(),
             accepted: Arc::clone(&accepted),
-            done: Arc::clone(&done),
+            tally: Arc::clone(&tally),
         };
         worker.who.ask("repo.create", json!({ "org": person.name, "name": worker.repo })).await?;
         repos.push((person, worker.repo.clone(), accepted));
         workers.push(worker);
     }
-    let whole = Duration::from_secs(60 * u64::try_from(minutes)?);
-    let working = tokio::spawn(flat_out(workers, whole + Duration::from_secs(5)));
-    tokio::time::sleep(Duration::from_secs(2)).await;
-    let mut parts = Vec::new();
-    for _ in 0..PARTS {
-        parts.push(watch_part(&world, &done, whole / u32::try_from(PARTS)?).await?);
-    }
+    let goes_on = Arc::new(AtomicBool::new(true));
+    let still = Arc::clone(&goes_on);
+    let working = tokio::spawn(flat_out(workers, move || still.load(Ordering::Relaxed)));
+    let filling = watch_part(&world, &tally, |_| stores_outgrew_their_caches(&world)).await?;
+    let half = filling.steps / 2;
+    let middle = watch_part(&world, &tally, |steps| Ok(steps >= half)).await?;
+    let last = watch_part(&world, &tally, |steps| Ok(steps >= half)).await?;
+    goes_on.store(false, Ordering::Relaxed);
     let mut outcome = working.await??;
 
     for node in &world.servers.nodes {
@@ -252,12 +286,11 @@ pub async fn thrash(programs: &Programs, minutes: usize) -> Any<Findings> {
         }
     }
     let kept: u64 = world.servers.nodes.iter().map(|node| on_disk(&node.dir)).sum::<Any<u64>>()?;
-    let (first, last) = (parts.first().ok_or("no parts")?, parts.last().ok_or("no parts")?);
     found.set("lost", f64::from(lost));
     found.set("failed", outcome.failed as f64);
     found.set("restart_s", away.as_secs_f64());
-    found.set("costlier", last.each / first.each);
-    found.set("memory_growth", last.memory / first.memory);
+    found.set("costlier", last.each / filling.each);
+    found.set("memory_growth", last.memory / middle.memory);
     found.set("disk_kb", kept as f64 / 1024.0 / (changes + issues).max(1) as f64);
     found.note(format!(
         "{changes} landings of 3 files and {issues} issues in {REPOS} repositories, with every \
@@ -269,9 +302,9 @@ pub async fn thrash(programs: &Programs, minutes: usize) -> Any<Findings> {
         outcome.at_ms(0.5),
         outcome.at_ms(0.99)
     ));
-    for (number, part) in parts.iter().enumerate() {
-        found.note(format!("part {}: {}", number + 1, part.said));
-    }
+    found.note(format!("until every store had outgrown its cache: {}", filling.said));
+    found.note(format!("the first half of as much work again: {}", middle.said));
+    found.note(format!("the second half: {}", last.said));
     found.errors(&outcome);
     Ok(found)
 }

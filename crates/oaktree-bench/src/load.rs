@@ -84,13 +84,22 @@ pub async fn at_rate<L: Lane>(lanes: Vec<L>, per_second: f64, steps: usize) -> A
     gather(working).await
 }
 
-pub async fn flat_out<L: Lane>(lanes: Vec<L>, time: Duration) -> Any<Outcome> {
+pub fn lasting(seconds: usize) -> Any<impl Fn() -> bool + Clone + Send + 'static> {
+    let (start, time) = (Instant::now(), Duration::from_secs(u64::try_from(seconds)?));
+    Ok(move || start.elapsed() < time)
+}
+
+pub async fn flat_out<L: Lane>(
+    lanes: Vec<L>,
+    goes_on: impl Fn() -> bool + Clone + Send + 'static,
+) -> Any<Outcome> {
     let start = Instant::now();
     let mut working = JoinSet::new();
     for mut lane in lanes {
+        let goes_on = goes_on.clone();
         working.spawn(async move {
             let mut own = Outcome::default();
-            while start.elapsed() < time {
+            while goes_on() {
                 let began = Instant::now();
                 let result = lane.step().await;
                 own.note(result, began.elapsed());

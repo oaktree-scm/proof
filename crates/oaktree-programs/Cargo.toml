@@ -28,6 +28,7 @@ oaktree-server = { workspace = true }
 oaktree-guard = { workspace = true }
 
 [dev-dependencies]
+fuser = { workspace = true }
 oaktree-api = { workspace = true }
 oaktree-client = { workspace = true }
 oaktree-testing = { workspace = true }

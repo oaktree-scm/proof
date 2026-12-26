@@ -50,8 +50,6 @@ struct Cli {
     scenarios: Vec<Scenario>,
     #[arg(long, default_value_t = 30, value_parser = clap::value_parser!(u32).range(5..), help = "How long each kind of load lasts")]
     seconds: u32,
-    #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u32).range(5..), help = "How long thrash and soak last")]
-    minutes: u32,
     #[arg(long, default_value = ".", help = "Where to write results.json and RESULTS.md")]
     out: PathBuf,
     #[arg(long, default_value = "target/guest/vmlinux", help = "Kernel for the machine that loses power")]
@@ -59,7 +57,7 @@ struct Cli {
 }
 
 async fn measure(scenario: Scenario, programs: &Programs, cli: &Cli) -> Any<Findings> {
-    let (seconds, minutes) = (usize::try_from(cli.seconds)?, usize::try_from(cli.minutes)?);
+    let seconds = usize::try_from(cli.seconds)?;
     match scenario {
         Scenario::Landing => landing::landing(programs, seconds).await,
         Scenario::Peak => peak::peak(programs, seconds).await,
@@ -72,8 +70,8 @@ async fn measure(scenario: Scenario, programs: &Programs, cli: &Cli) -> Any<Find
         Scenario::FarApart => distance::far_apart(programs, seconds).await,
         Scenario::PowerLoss => power::power_loss(programs, &cli.kernel),
         Scenario::Hostile => trouble::hostile(programs, seconds).await,
-        Scenario::Thrash => thrash::thrash(programs, minutes).await,
-        Scenario::Soak => trouble::soak(programs, minutes).await,
+        Scenario::Thrash => thrash::thrash(programs).await,
+        Scenario::Soak => trouble::soak(programs).await,
     }
 }
 
@@ -99,10 +97,12 @@ async fn run(cli: &Cli) -> Any<Overall> {
         println!("{}", value.get_name());
         let findings = measure(scenario, &programs, cli).await?;
         let how = match scenario {
-            Scenario::Clone | Scenario::Checkout | Scenario::Crowded | Scenario::PowerLoss => {
-                String::new()
-            }
-            one if one.takes_long() => format!(" for {} minutes", cli.minutes),
+            Scenario::Clone
+            | Scenario::Checkout
+            | Scenario::Crowded
+            | Scenario::PowerLoss
+            | Scenario::Thrash
+            | Scenario::Soak => String::new(),
             _ => format!(" with {} seconds of load", cli.seconds),
         };
         let measured = format!("{}{how} on {}, {fingerprint}", time_text(now_ns()), machine::processors());
